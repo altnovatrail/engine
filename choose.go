@@ -52,6 +52,9 @@ type prepared struct {
 	// The skills a run that ended "passed" names, and those primary in a task of an attempt closed
 	// by "Done", sorted: a prerequisite with a rubric or none is counted by them.
 	passedSkills, doneSkills []string
+	// The skills whose tasks are passed, by the summary, sorted: a prerequisite with a verdict is
+	// counted by them as by "mastered".
+	tasksPassed []string
 	// The skills handed out before, by the summary, sorted; and the latest "Done" of each task with a
 	// rubric, by task, sorted.
 	issued []string
@@ -116,8 +119,11 @@ func readyBy(in Input, p [][]learnermodel.TaskReadout, tasks []at) prepared {
 		if s.Issued {
 			pr.issued = append(pr.issued, s.Skill)
 		}
+		if s.TasksPassed {
+			pr.tasksPassed = append(pr.tasksPassed, s.Skill)
+		}
 	}
-	for _, s := range []*[]string{&pr.passed, &pr.running, &pr.passedSkills, &pr.doneSkills, &pr.issued} {
+	for _, s := range []*[]string{&pr.passed, &pr.running, &pr.passedSkills, &pr.doneSkills, &pr.issued, &pr.tasksPassed} {
 		*s = slices.Compact(sortedCopy(*s))
 	}
 	pr.open = pr.openSkills()

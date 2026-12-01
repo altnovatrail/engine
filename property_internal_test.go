@@ -157,8 +157,11 @@ func randomInput(t *testing.T, rng *rand.Rand, rel map[string]release) Input {
 			g.state.Modules = append(g.state.Modules, ms)
 		}
 		for _, s := range m.Graph.Skills {
-			if rng.IntN(2) == 0 {
-				g.in.Summary.Skills = append(g.in.Summary.Skills, SkillIssue{Skill: s.ID, Issued: true, LastIssued: days(20)})
+			switch rng.IntN(8) {
+			case 0, 1, 2, 3:
+				g.in.Summary.Skills = append(g.in.Summary.Skills, SkillIssue{Skill: s.ID, Issued: true, LastIssued: days(20), TasksPassed: rng.IntN(4) == 0})
+			case 4:
+				g.in.Summary.Skills = append(g.in.Summary.Skills, SkillIssue{Skill: s.ID, TasksPassed: true})
 			}
 		}
 		if rng.IntN(3) > 0 {
