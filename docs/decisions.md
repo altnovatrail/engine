@@ -4,7 +4,7 @@
 >
 > **Rule:** do not propose again what was rejected without new facts. If a decision has to change, ask the author and rewrite its entry in its place, and every entry the change touches: an entry is its text in force — what was decided, why, what was rejected and what a change of it edits —, git keeps the old text, and the commit says why. An entry's number stands in its heading alone: an entry cites no other entry and no section, says in words what it rests on, and carries no date of who decided it and no amendment; a fact that no run of ours checks cites its one record of [sources.md](sources.md), a measurement its record of [measurements.md](measurements.md), and `spec`'s are cited as `sources 2.3 spec`.
 >
-> The repository was set up 2026-10-19 from the template of `spec` v0.1.0; the tag it stands on is the `spec` submodule's, and an entry on a move to a tag says what the tag brings to `engine` and what is changed here. How it comes to differ from the template — tools in the devcontainer, rules in RUN.md — is recorded here as a decision. Next number — R33.
+> The repository was set up 2026-10-19 from the template of `spec` v0.1.0; the tag it stands on is the `spec` submodule's, and an entry on a move to a tag says what the tag brings to `engine` and what is changed here. How it comes to differ from the template — tools in the devcontainer, rules in RUN.md — is recorded here as a decision. Next number — R34.
 >
 > Open questions that concern several repositories — О-, П-, Т- — are in the registers of `spec`, in `spec/docs/product.md`, `spec/docs/privacy.md` and `spec/docs/repositories.md`. What is still to decide in the component itself is in [architecture.md](architecture.md).
 
@@ -736,3 +736,18 @@
 
 — *Consequence:* `order.go`; `types.go`; `choose.go`; `contracts_test.go`; `docs/architecture.md`.
 
+## A prerequisite with its tasks passed
+
+**R33. A prerequisite with a verdict of a module's skill is counted in the rule "open" when the learner model has mastered it or when the summary of issues has its tasks passed: `SkillIssue.TasksPassed`, which `api` counts and the engine reads beside "mastered", by binary search in a sorted list built once a call. A prerequisite counted so stays not mastered: the rule gives it on in the queue and in rotation, as any skill not mastered. Passed counts nothing for a prerequisite with a rubric or none, which is counted by its lesson passed or its "Done" as before; an anchor skill counts as before.**
+- **The count** is `api`'s, from its records of attempts: each task of the module's current version where the skill is primary, of those that suit the learner's age category, has had an attempt — a template is one task, an attempt left without a verdict is not right — and at more than half of them the first attempt gave each item where the skill is primary the first verdict "correct". The engine takes the fact, not the attempts.
+- **Only "open" changes.** Mastered for the queue, the turn of repetition, the probe and the codes read "mastered" as before, so the code of a skill opened by passed tasks is `REASON_CODE_NEW_SKILL`, the code of a skill opened by any prerequisite counted.
+- **`sim`** gives no tasks passed in its summary, so the gate's numbers stay to the bit; how many of its learners stick on a skill with a small pool is a measure `sim` does not have yet.
+
+— *Why:* in a module with about twenty tasks a skill, a learner who began with a few wrong answers uses up the new tasks before the model's cautious estimate reaches "mastered", and a repeat of a solved task is help, so the skill is never mastered and every skill after it stays closed for good. A learner who has met every task of a skill and solved most of them at the first try has shown enough to go on. `spec` decides this for the engine and the skill map alike, with one count in `api`, so that the map's "ready to start" and the engine's "open" do not part.
+
+— *Rejected:*
+- the engine counting "passed" from attempts itself — it has no attempts but the last, and a second count would part from the map's;
+- passed counting for a prerequisite with a rubric or none — its items give no first verdict to pass by, and its lesson or "Done" counts it already;
+- passed counting as "mastered" for the queue — the skill would leave the queue though the model has not claimed it, and with no review date of a mastered skill nothing would bring it back but rotation.
+
+— *Consequence:* `types.go`; `choose.go`; `open.go`; `docs/architecture.md`.

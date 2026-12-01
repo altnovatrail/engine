@@ -9,8 +9,8 @@ import (
 
 // Which skills of the modules of the engine are open does not depend on the pass, and the rule
 // reads it once a call. A skill is open with evidence of its own, or with each prerequisite counted
-// — a skill of the module mastered by the model, or an anchor skill the learner has, does not know,
-// or has not while it cannot hold the skill.
+// — a skill of the module mastered by the model or with its tasks passed, or an anchor skill the
+// learner has, does not know, or has not while it cannot hold the skill.
 
 // anchorPrefix opens the ID of an anchor skill of the shared taxonomy, `core.<name>`.
 const anchorPrefix = "core."
@@ -30,11 +30,13 @@ type node struct {
 // on pause or not, whose every other primary skill is open, nor a lesson. That last "open" is the
 // one without this case, so that the count is one step and ends.
 //
-// A prerequisite of the module is counted when the model has mastered it, and one with a rubric or
-// none when a lesson that teaches it is passed or a task where it is primary was closed by "Done".
-// One with nothing to teach it holds nothing either, by the same one step: one with a verdict has
-// no lesson and no task as the teacher of an anchor has none, and one with a rubric or none has no
-// lesson and no task with a rubric of the pool, where it is primary, that the rule could give.
+// A prerequisite of the module with a verdict is counted when the model has mastered it or the
+// summary has its tasks passed — it stays not mastered, and the rule gives it on as any other —,
+// and one with a rubric or none when a lesson that teaches it is passed or a task where it is
+// primary was closed by "Done". One with nothing to teach it holds nothing either, by the same one
+// step: one with a verdict has no lesson and no task as the teacher of an anchor has none, and one
+// with a rubric or none has no lesson and no task with a rubric of the pool, where it is primary,
+// that the rule could give.
 func (pr prepared) openSkills() []string {
 	in := pr.in
 	var nodes []node
@@ -98,7 +100,7 @@ func (pr prepared) openSkills() []string {
 				return false
 			}
 			if nodes[j].skill.Assessability == learnermodel.AssessabilityVerdict {
-				if nodes[j].read.Mastered {
+				if nodes[j].read.Mastered || pr.isTasksPassed(p) {
 					return true
 				}
 			} else if pr.passedOrDone(p) {
@@ -192,6 +194,12 @@ func (pr prepared) openSkills() []string {
 		j, _ := place(p)
 		return !canTeach(j)
 	})
+}
+
+// isTasksPassed tells whether the summary has a skill's tasks passed.
+func (pr prepared) isTasksPassed(skill string) bool {
+	_, found := slices.BinarySearch(pr.tasksPassed, skill)
+	return found
 }
 
 // passedOrDone tells whether a prerequisite with a rubric or none is counted: a run that ended

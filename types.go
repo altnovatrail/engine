@@ -98,14 +98,21 @@ type Summary struct {
 
 // SkillIssue is when a skill was last handed out, by a task on it or by a lesson that teaches it,
 // when Issued; and, when HasLast, the reason code of the choice of its last closed attempt and the
-// attempt's result on it.
+// attempt's result on it. TasksPassed is whether the skill's tasks are passed: each task of the
+// module's current version where the skill is primary, of those that suit the learner's age
+// category, has had an attempt — a template is one task, and an attempt left without a verdict is
+// not right — and at more than half of them the first attempt gave each item where the skill is
+// primary the first verdict "correct". api counts it; the engine counts such a skill, when it has a
+// verdict, as a prerequisite of its module as it counts a mastered one, and gives it on as any
+// skill not mastered. It counts nothing for a skill with a rubric or none, nor for an anchor skill.
 type SkillIssue struct {
-	Skill      string
-	LastIssued int64
-	Issued     bool
-	LastCode   ReasonCode
-	LastResult SkillResult
-	HasLast    bool
+	Skill       string
+	LastIssued  int64
+	Issued      bool
+	LastCode    ReasonCode
+	LastResult  SkillResult
+	HasLast     bool
+	TasksPassed bool
 }
 
 // ModuleChoices is the number of choices of a module, a lesson counted once.
