@@ -13,8 +13,8 @@ permissions:
 # The tag of sim and the SHA of its commit, for the jobs of the gate below, named once here: the
 # recipes of the gate read them from this file.
 env:
-  SIM_TAG: v0.1.24
-  SIM_COMMIT: 33d70f288682d95e12f6072c4e9ff09253417497
+  SIM_TAG: v0.1.44
+  SIM_COMMIT: 4406767ecf051f75cafa76b9d797bcc9eb1b788e
 
 # A new push to a pull request cancels its older run; every commit to main is checked.
 concurrency:
@@ -133,8 +133,8 @@ jobs:
       # The caches of Go between runs, by the steps of sim's gate.yml at SIM_COMMIT word for word:
       # GOCACHE and GOMODCACHE in one folder, by the module sums and the toolchain of sim, not by the
       # commits gate.json names, so a new pin builds its libraries on the cache of the one before,
-      # restore-keys. A pull request only reads it, and the first part of a push saves it; this
-      # workflow runs on no other event.
+      # restore-keys, modules and all, so a saved entry holds those of the pins before it too. Only a
+      # push to main saves it, by the first part, as the image; every other event reads it.
       - name: Go cache
         id: go
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -223,7 +223,7 @@ jobs:
           if-no-files-found: error
 
       - name: Go cache into the cache
-        if: github.event_name != 'pull_request' && matrix.part == 0 && steps.go.outputs.cache-hit != 'true'
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && matrix.part == 0 && steps.go.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/go
