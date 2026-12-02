@@ -1,0 +1,18 @@
+area-across-the-modules branch=goal lesson novatrail/olympiad-math/lesson/combinatorics-enumeration-grades-3-4 REASON_CODE_TO_GOAL item=1
+third-choice-the-modules-turn branch=6 lesson novatrail/grade-3-math/lesson/times-tables REASON_CODE_NEW_SKILL
+area-in-progress-first branch=goal task novatrail/olympiad-math/task/gaps-34-d1-1 REASON_CODE_TO_GOAL item=1 p:counting-gaps=3fe9f5cefe8ca9a4
+skill-its-first-prerequisite branch=goal lesson novatrail/grade-3-math/lesson/times-tables REASON_CODE_TO_GOAL item=1
+skill-its-next-prerequisite branch=goal lesson novatrail/grade-3-math/lesson/fractions-of-a-whole REASON_CODE_TO_GOAL item=1
+retired-skill branch=goal task novatrail/grade-3-math/task/fractions-of-a-whole-d1 REASON_CODE_TO_GOAL item=1 p:fractions-of-a-whole=3fed9291ddb596f8
+empty-item-skipped branch=goal lesson novatrail/olympiad-math/lesson/combinatorics-enumeration-grades-3-4 REASON_CODE_TO_GOAL item=2
+third-item-its-turn branch=goal lesson novatrail/grade-3-math/lesson/times-tables REASON_CODE_TO_GOAL item=3
+placement-in-the-trial-series branch=6 lesson novatrail/olympiad-math/lesson/combinatorics-enumeration-grades-3-4 REASON_CODE_NEW_SKILL
+placement-the-lowest-tier-first branch=6 lesson novatrail/olympiad-math/lesson/counting-gaps-grades-3-4 REASON_CODE_NEW_SKILL
+placement-over-past-five-choices branch=goal task novatrail/olympiad-math/task/enum-34-d1-1 REASON_CODE_TO_GOAL item=1 p:combinatorics-enumeration=3fe9dc5fb2a50b17
+every-list-empty branch=9-new lesson novatrail/olympiad-math/lesson/combinatorics-enumeration-grades-1-2 REASON_CODE_NEW_SKILL
+probe-in-the-goal-module branch=4 task novatrail/olympiad-math/task/gaps-12-d2-1 REASON_CODE_PROBE p:counting-gaps=3fdfc0b05bea556f
+repetition-in-the-goal-module branch=5 task novatrail/grade-3-math/task/times-tables-d1 REASON_CODE_REPETITION p:times-tables=3fe64fa86979fdff
+goal-off-the-repetition-turn branch=goal task novatrail/grade-3-math/task/comparing-fractions-d3 REASON_CODE_TO_GOAL item=1 p:comparing-fractions=3fe7e4e974430559
+open-run-on-the-goal-turn branch=1 lesson novatrail/olympiad-math/lesson/pigeonhole-basic-grades-3-4 REASON_CODE_OPEN_RUN
+consolidation-on-the-goal-turn branch=3 task novatrail/olympiad-math/task/gaps-34-d1-1 REASON_CODE_CONSOLIDATION p:counting-gaps=3fe9f5cefe8ca9a4
+map-reads-no-goal branch=2 lesson novatrail/olympiad-math/lesson/pigeonhole-basic-grades-3-4 REASON_CODE_SKILL_CHOSEN

@@ -184,8 +184,8 @@ func TestChooseInvalid(t *testing.T) {
 			in.Summary.Tasks = append(in.Summary.Tasks, engine.TaskSolution{Task: olympiad + "/task/a-1"})
 		}, `task "example/olympiad/task/a-1" comes twice in the summary`},
 		{"reason code of the summary off the list", func(t *testing.T, in *engine.Input) {
-			in.Summary.Skills[0].LastCode = engine.ReasonLessonChosen + 1
-		}, `skill "example/olympiad/skill/a" of the summary has the reason code 11, which ReasonCode does not name`},
+			in.Summary.Skills[0].LastCode = engine.ReasonToGoal + 1
+		}, `skill "example/olympiad/skill/a" of the summary has the reason code 12, which ReasonCode does not name`},
 		{"skill twice in the results of the last attempt", func(t *testing.T, in *engine.Input) {
 			in.Last.Results = append(in.Last.Results, in.Last.Results[0])
 		}, `skill "example/olympiad/skill/a" comes twice in the results of the last attempt`},
@@ -219,6 +219,15 @@ func TestChooseInvalid(t *testing.T) {
 			bad.Difficulty = 9
 			in.Modules[1].Pool = append(in.Modules[1].Pool, engine.Candidate{Task: bad})
 		}, `task "example/workbook/task/a-2" of the pool: learnermodel: invalid input`},
+		{"goal of four items", func(t *testing.T, in *engine.Input) {
+			in.Goal = []engine.GoalItem{{Area: "a"}, {Area: "b"}, {Area: "c"}, {Area: "d"}}
+		}, `the goal has 4 items, more than 3`},
+		{"skill of the areas outside its graph", func(t *testing.T, in *engine.Input) {
+			in.Modules[0].Areas = []engine.SkillArea{{Skill: skillID(workbook, "a"), Area: "logic"}}
+		}, `skill "example/workbook/skill/a" of the areas of module "example/olympiad" is not in its graph`},
+		{"count of the choices across the modules below zero", func(t *testing.T, in *engine.Input) {
+			in.Summary.AcrossChoices = -1
+		}, `the summary counts -1 choices across the modules`},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			in := fixture(t)
@@ -290,9 +299,9 @@ func TestChooseOrder(t *testing.T) {
 				engine.Run{Lesson: workbook + "/lesson/a", EndedAt: 6})
 		}, `open run of lesson "example/workbook/lesson/a" has a time of its end, 6`},
 		{"codes off the list", func(in *engine.Input) {
-			in.Summary.Skills[1].LastCode, in.Summary.Skills[1].HasLast = 12, true
-			in.Summary.Skills[0].LastCode = 11
-		}, `skill "example/olympiad/skill/a" of the summary has the reason code 11`},
+			in.Summary.Skills[1].LastCode, in.Summary.Skills[1].HasLast = 13, true
+			in.Summary.Skills[0].LastCode = 12
+		}, `skill "example/olympiad/skill/a" of the summary has the reason code 12`},
 		{"results off", func(in *engine.Input) {
 			in.Last.Results = append(in.Last.Results,
 				engine.SkillResult{Skill: skillID(workbook, "a"), Answered: 1, FirstRight: 5},

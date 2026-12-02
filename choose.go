@@ -17,16 +17,18 @@ import (
 // reason code of the summary outside its list; a skill twice in the results of the last attempt,
 // and a result with first right verdicts fewer than none or more than its first verdicts; a module
 // of the engine with no reading of the learner model, and an anchor skill a graph names with none
-// or with a status off its list; and a candidate task the reading refuses, or one with the P of an
-// item outside [0, 1], NaN and the infinities included. The checks run in one order and each names
-// the least ID that breaks it, so that the order of the input's lists does not change the error
-// either.
+// or with a status off its list; a candidate task the reading refuses, or one with the P of an
+// item outside [0, 1], NaN and the infinities included; and what the goal's checks refuse, as
+// PreviewGoal says. The checks run in one order and each names the least ID that breaks it, so that
+// the order of the input's lists does not change the error either.
 //
 // Choose runs the rule: the lesson of an open run; then on the skill chosen on the map, or in "My
-// subjects" — consolidation in the module of the last closed attempt, then the modules in turn,
-// with the repetition, the lessons on the new and the author's order —; then a second pass with
-// the tasks on pause, and gives a lesson or a task with the code of its branch, or nothing to
-// give.
+// subjects" — consolidation in the module of the last closed attempt, then, on a turn of the goal
+// for the tutor, the goal's skill, then the modules in turn, with the repetition, the lessons on
+// the new and the author's order —; then a second pass with the tasks on pause, and gives a lesson
+// or a task with the code of its branch, or nothing to give. Two choices across the modules of
+// every three, by Summary.AcrossChoices, are the goal's turns, and the third is the modules' turn
+// as with no goal.
 func Choose(in Input) (Choice, error) {
 	pr, err := prepare(in)
 	if err != nil {
@@ -153,7 +155,11 @@ func prepare(in Input) (prepared, error) {
 	if err != nil {
 		return prepared{}, err
 	}
-	return readyBy(in, p, tasks), nil
+	pr := readyBy(in, p, tasks)
+	if err := pr.checkGoal(); err != nil {
+		return prepared{}, err
+	}
+	return pr, nil
 }
 
 // checkIDs refuses a module, a task of the pool or a lesson twice by its full ID, across the
@@ -336,7 +342,7 @@ func checkSummary(in Input) error {
 	}
 	for _, i := range byID(len(in.Summary.Skills), func(i int) string { return in.Summary.Skills[i].Skill }) {
 		s := in.Summary.Skills[i]
-		if s.HasLast && (s.LastCode < ReasonUnspecified || s.LastCode > ReasonLessonChosen) {
+		if s.HasLast && (s.LastCode < ReasonUnspecified || s.LastCode > ReasonToGoal) {
 			return invalid("skill " + shown(s.Skill) + " of the summary has the reason code " + itoa(int64(s.LastCode)) + ", which ReasonCode does not name")
 		}
 	}

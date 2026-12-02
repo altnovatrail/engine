@@ -9,11 +9,12 @@ import (
 )
 
 // The rule: branch 1, the lesson of an open run; then "My subjects" — consolidation in
-// the module of the last closed attempt, then the modules in turn, each running branches 4–9 with
-// 6a, the author's order — or the skill chosen on the map, branch 2. Branches 6–9 give the lesson
-// on the skill when there is one. The first branch that fits makes the choice, and its code is the
-// choice's. Branch 5, the repetition, comes on the module's turn of the repetition and, when
-// branches 6, 6a and 7 give nothing, before branches 8 and 9.
+// the module of the last closed attempt, then on a turn of the goal for the tutor the goal's skill,
+// then the modules in turn, each running branches 4–9 with 6a, the author's order — or the skill
+// chosen on the map, branch 2. Branches 6–9 give the lesson on the skill when there is one. The
+// first branch that fits makes the choice, and its code is the choice's. Branch 5, the repetition,
+// comes on the module's turn of the repetition and, when branches 6, 6a and 7 give nothing, before
+// branches 8 and 9.
 
 // The turn of the probe: the module's n-th choice, counted before this one, with n > 5 and
 // n mod 6 = 5, as in standalone. The turn of the repetition: n > 5 and n mod 3 = 1 — n = 7, 10,
@@ -43,7 +44,7 @@ func (pr prepared) choose() Choice {
 }
 
 // pass runs one pass of the rule after branch 1: on the skill chosen on the map, or in "My
-// subjects".
+// subjects", where the goal's lists are of the pass's candidates too.
 func (pr prepared) pass(second bool) (Choice, bool) {
 	if pr.in.MapSkill != "" {
 		return pr.onMap(second)
@@ -59,6 +60,9 @@ func (pr prepared) pass(second bool) (Choice, bool) {
 		if c, ok := pr.consolidation(i, skillsOf(i)); ok {
 			return c, true
 		}
+	}
+	if c, ok := pr.onGoalTurn(skillsOf, second); ok {
+		return c, true
 	}
 	for _, i := range pr.turns() {
 		if c, ok := pr.turn(i, skillsOf(i), second); ok {
@@ -151,27 +155,10 @@ func (pr prepared) turns() []int {
 // turn runs branches 4–9 in the module at place i, on its turn: branch 5 on the turn of the
 // repetition and, off it, after branch 7.
 func (pr prepared) turn(i int, skills []skillView, second bool) (Choice, bool) {
-	in := pr.in
-	module := in.Modules[i].Graph.Module
-	mr := moduleReadout(in, module)
-	var n int64
-	if j := slices.IndexFunc(in.Summary.Modules, func(m ModuleChoices) bool { return m.Module == module }); j >= 0 {
-		n = in.Summary.Modules[j].Choices
+	if c, ok := pr.onItsTurn(i, skills); ok {
+		return c, true
 	}
-
-	// Branch 4: past the trial series, on the turn of the probe, a skill on pause with candidates,
-	// the easiest of them.
-	if mr.TrialOver && n > probeAfter && n%probeEvery == probeAfter {
-		if s, ok := longestAgo(skills, func(s skillView) bool { return s.paused() && len(s.candidates) > 0 }); ok {
-			return given(s, true, ReasonProbe)
-		}
-	}
-
-	// Branch 5 on the turn of the repetition: a skill due for review, by repetition.
 	dueSkill, hasDue := dueFirst(skills)
-	if hasDue && n > repetitionAfter && n%repetitionEvery == repetitionAt {
-		return given(dueSkill, false, ReasonRepetition)
-	}
 
 	// Branch 6: a skill within reach not handed out before, the first in the order of the graph.
 	// One a lesson of the author's order not passed teaches comes by that lesson, and branches 6–9
@@ -234,6 +221,33 @@ func (pr prepared) turn(i int, skills []skillView, second bool) (Choice, bool) {
 	}
 	s, _ := longestAgo(ladder, func(skillView) bool { return true })
 	return pr.give(i, s, ReasonRotation)
+}
+
+// onItsTurn runs branches 4 and 5 in the module at place i on their turns, by the module's choices
+// counted before this one: the probe, then the repetition. The module's turn runs them first, and
+// so does a turn of the goal in the module of the goal's skill, so that the goal takes no probe and
+// no repetition from it.
+func (pr prepared) onItsTurn(i int, skills []skillView) (Choice, bool) {
+	in := pr.in
+	module := in.Modules[i].Graph.Module
+	mr := moduleReadout(in, module)
+	n := moduleChoices(in, module)
+
+	// Branch 4: past the trial series, on the turn of the probe, a skill on pause with candidates,
+	// the easiest of them.
+	if mr.TrialOver && n > probeAfter && n%probeEvery == probeAfter {
+		if s, ok := longestAgo(skills, func(s skillView) bool { return s.paused() && len(s.candidates) > 0 }); ok {
+			return given(s, true, ReasonProbe)
+		}
+	}
+
+	// Branch 5 on the turn of the repetition: a skill due for review, by repetition.
+	if n > repetitionAfter && n%repetitionEvery == repetitionAt {
+		if s, ok := dueFirst(skills); ok {
+			return given(s, false, ReasonRepetition)
+		}
+	}
+	return Choice{}, false
 }
 
 // longestAgo gives, of the skills that fit, the one not handed out for longest — one never
@@ -315,4 +329,13 @@ func byReview(a, b skillView) int {
 		return cmp.Compare(a.read.LastPractice, b.read.LastPractice)
 	}
 	return cmp.Compare(ra.At, rb.At)
+}
+
+// moduleChoices gives the number of a module's choices before this one, by the summary: zero for a
+// module with no row.
+func moduleChoices(in Input, module string) int64 {
+	if j := slices.IndexFunc(in.Summary.Modules, func(m ModuleChoices) bool { return m.Module == module }); j >= 0 {
+		return in.Summary.Modules[j].Choices
+	}
+	return 0
 }
