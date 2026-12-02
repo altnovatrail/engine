@@ -15,10 +15,21 @@ import (
 // skills the choice could give now — within reach, not mastered, and not waiting for a lesson of
 // the author's order — so an item whose list is empty leads nowhere this time, and its turn goes
 // to the next item.
+//
+// In a choice across the modules, two choices of every three are the goal's turns, the third the
+// modules' turn as with no goal, so that no module loses its probes and repetitions; a turn of the
+// goal comes after the lesson of an open run and consolidation, which take it, and gives the first
+// skill of its item's list, unless the module of that skill has its probe or its repetition on
+// their turn.
 
 const (
 	goalItemsMost = 3 // the most items a goal has
 	previewSkills = 5 // the skills a preview gives at most
+
+	// Of every goalRound choices across the modules, by the count, the first goalTurns are the goal's
+	// and the rest the modules' turns.
+	goalRound int64 = 3
+	goalTurns int64 = 2
 )
 
 // goalSkill is a skill an item of the goal leads to: its module's place in Input.Modules, its tier,
@@ -166,6 +177,38 @@ func goalTurn(lists [][]goalSkill, k int64) (int, bool) {
 	return 0, false
 }
 
+// goalTurnOf tells whether the choice across the modules with the count n before it is a turn of
+// the goal, and which: the turns of the goal before it, counted from zero.
+func goalTurnOf(n int64) (int64, bool) {
+	return goalTurns*(n/goalRound) + n%goalRound, n%goalRound < goalTurns
+}
+
+// onGoalTurn is a turn of the goal in a pass across the modules: with a goal, on a turn by the count
+// of the choices across the modules, the first skill of the list whose item the turn takes — in
+// its module, the probe or the repetition on their turn first, with their codes; else the lesson
+// on the skill when there is one, else the task on it in the corridor, with ReasonToGoal and the
+// item's number. A skill of a list is within reach in the pass, so it has a candidate. Off the
+// goal's turns, with no goal, and when every list of the pass is empty, it gives nothing, and the
+// modules take the turn.
+func (pr prepared) onGoalTurn(skillsOf func(i int) []skillView) (Choice, bool) {
+	k, turn := goalTurnOf(pr.in.Summary.AcrossChoices)
+	if len(pr.in.Goal) == 0 || !turn {
+		return Choice{}, false
+	}
+	lists := pr.goalLists(skillsOf)
+	item, ok := goalTurn(lists, k)
+	if !ok {
+		return Choice{}, false
+	}
+	s := lists[item][0]
+	if c, ok := pr.onItsTurn(s.module, skillsOf(s.module)); ok {
+		return c, true
+	}
+	c, _ := pr.give(s.module, s.view, ReasonToGoal)
+	c.Item = int32(item + 1)
+	return c, true
+}
+
 // PreviewGoal gives the first skills toward the goal for the tutor, in.Goal: five at most, each
 // once, with its module and the number of the goal's item it leads to, in the order the turns of
 // the goal's items take them from the queue's first turn, a turn taking the first skill of its
@@ -180,16 +223,13 @@ func goalTurn(lists [][]goalSkill, k int64) (int, bool) {
 // nothing, neither to its input nor anywhere else, and the same input gives the same preview,
 // whatever the order of its lists.
 //
-// It refuses, with ErrInvalid, what Choose refuses, and beyond it: a goal of more than three
-// items, an item that names neither an area nor a skill or both, an item twice, a skill twice in a
-// module's areas or one its module's graph does not have, a retired skill twice in a graph, and a
-// count of the choices across the modules below zero.
+// It refuses, with ErrInvalid, what Choose refuses, the goal's checks last: a goal of more than
+// three items, an item that names neither an area nor a skill or both, an item twice, a skill twice
+// in a module's areas or one its module's graph does not have, a retired skill twice in a graph,
+// and a count of the choices across the modules below zero.
 func PreviewGoal(in Input) ([]PreviewSkill, error) {
 	pr, err := prepare(in)
 	if err != nil {
-		return nil, err
-	}
-	if err := pr.checkGoal(); err != nil {
 		return nil, err
 	}
 	return pr.preview(), nil

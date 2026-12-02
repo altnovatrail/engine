@@ -20,7 +20,7 @@ import (
 //
 // Each scenario names the branch of the rule it is about, and a test holds the pair of branch and
 // code to branchCodes: so the vectors check the codes of every branch, and that the rule gives
-// each of the nine codes.
+// each of the codes Choose gives: all but REASON_CODE_LESSON_CHOSEN, which api records.
 
 const (
 	updateEnv  = "ENGINE_UPDATE"
@@ -39,14 +39,14 @@ var branchCodes = []branchCode{
 	{"1", ReasonOpenRun}, {"2", ReasonSkillChosen}, {"3", ReasonConsolidation}, {"4", ReasonProbe},
 	{"5", ReasonRepetition}, {"6", ReasonNewSkill}, {"6a", ReasonAuthorOrder}, {"7", ReasonQueue},
 	{"7-mastered", ReasonRotation}, {"8", ReasonRotation}, {"9-new", ReasonNewSkill}, {"9", ReasonRotation},
-	{"nothing", ReasonUnspecified},
+	{"goal", ReasonToGoal}, {"nothing", ReasonUnspecified},
 }
 
 // reasonNames are the names of the codes in cause.proto, by number.
 var reasonNames = []string{
 	"REASON_CODE_UNSPECIFIED", "REASON_CODE_CONSOLIDATION", "REASON_CODE_NEW_SKILL", "REASON_CODE_QUEUE",
 	"REASON_CODE_REPETITION", "REASON_CODE_PROBE", "REASON_CODE_SKILL_CHOSEN", "REASON_CODE_AUTHOR_ORDER",
-	"REASON_CODE_OPEN_RUN", "REASON_CODE_ROTATION",
+	"REASON_CODE_OPEN_RUN", "REASON_CODE_ROTATION", "REASON_CODE_LESSON_CHOSEN", "REASON_CODE_TO_GOAL",
 }
 
 // golden is the input of one vector: the modules of the engine, the learner model's state and the
@@ -137,6 +137,7 @@ var goldenSets = []struct {
 	{"grade-3", grade3Scenarios},
 	{"essays", essayScenarios},
 	{"modules", moduleScenarios},
+	{"goal", goalScenarios},
 }
 
 var (
@@ -314,8 +315,9 @@ var moduleScenarios = []scenario{
 	}},
 }
 
-// vector writes the line of one vector: its name and branch, the choice, and for a task the bits
-// of the P the engine computed of it on each of its primary skills with a verdict.
+// vector writes the line of one vector: its name and branch, the choice — with the number of the
+// goal's item beside REASON_CODE_TO_GOAL —, and for a task the bits of the P the engine computed
+// of it on each of its primary skills with a verdict.
 func vector(t *testing.T, s scenario, in Input) string {
 	t.Helper()
 	c, err := Choose(in)
@@ -328,6 +330,9 @@ func vector(t *testing.T, s scenario, in Input) string {
 		line += " " + c.ID
 	}
 	line += " " + reasonNames[c.Reason]
+	if c.Item != 0 {
+		line += fmt.Sprintf(" item=%d", c.Item)
+	}
 	if c.Kind == ChoiceTask {
 		pr, err := prepare(in)
 		if err != nil {
@@ -382,7 +387,8 @@ func TestGoldenChoose(t *testing.T) {
 
 // TestGoldenCodes holds the code of each scenario to the code of its branch in branchCodes, and
 // requires a scenario of every branch: so every branch gives its code, and the rule gives each of
-// the nine codes, REASON_CODE_ROTATION at its three places.
+// the codes Choose gives, REASON_CODE_ROTATION at its three places; and an item of the goal beside
+// REASON_CODE_TO_GOAL alone.
 func TestGoldenCodes(t *testing.T) {
 	rel := readRelease(t)
 	seen := map[string]bool{}
@@ -397,7 +403,7 @@ func TestGoldenCodes(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if want := branchCodes[k].code; c.Reason != want || (c.Kind == ChoiceNothing) != (want == ReasonUnspecified) {
+			if want := branchCodes[k].code; c.Reason != want || (c.Kind == ChoiceNothing) != (want == ReasonUnspecified) || (c.Item != 0) != (want == ReasonToGoal) {
 				t.Errorf("%s/%s: branch %s gives %+v, want the code %s", set.file, s.name, s.branch, c, reasonNames[want])
 			}
 			seen[s.branch], codes[c.Reason] = true, true
@@ -408,7 +414,10 @@ func TestGoldenCodes(t *testing.T) {
 			t.Errorf("no scenario of branch %s", b.branch)
 		}
 	}
-	for code := ReasonUnspecified; code <= ReasonRotation; code++ {
+	for code := ReasonUnspecified; code <= ReasonToGoal; code++ {
+		if code == ReasonLessonChosen {
+			continue
+		}
 		if !codes[code] {
 			t.Errorf("no scenario gives %s", reasonNames[code])
 		}

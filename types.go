@@ -23,8 +23,9 @@ type Input struct {
 	HasLast    bool
 	Summary    Summary // what was handed out before
 	// The goal for the tutor of the profile: its items in order, the first the most important, three
-	// at most; empty — no goal. The rule of the goal reads it, with Module.Areas, for PreviewGoal;
-	// Choose does not read it.
+	// at most; empty — no goal. The rule of the goal reads it, with Module.Areas, in a choice across
+	// the modules — MapSkill empty — and in PreviewGoal. api gives no goal to a choice of a module's
+	// tasks, which is a choice inside one module.
 	Goal []GoalItem
 }
 
@@ -117,8 +118,8 @@ type Summary struct {
 	Modules []ModuleChoices
 	Tasks   []TaskSolution
 	// The choices across the modules before this one that gave a lesson or a task, a lesson counted
-	// once: the records of choices that name neither a module nor a skill. The turns of the goal's
-	// items are counted by it; Choose does not read it yet.
+	// once: the records of choices that name neither a module nor a skill. Choose reads it only with
+	// a goal: which choices are the goal's turns, and which item's turn is next.
 	AcrossChoices int64
 }
 
@@ -157,11 +158,15 @@ type TaskSolution struct {
 
 // Choice is the engine's choice: a lesson or a task by its full ID — of a template, the
 // template's — or nothing to give, with no ID; and the reason code of the branch that made it,
-// ReasonUnspecified beside nothing to give.
+// ReasonUnspecified beside nothing to give. Item is the number of the goal's item a choice toward
+// the goal leads to, from 1, by the item's place in Input.Goal, beside ReasonToGoal alone, and zero
+// beside every other code: api gives that item, as the goal held it, as the choice's goal_item, and
+// keeps it with the choice.
 type Choice struct {
 	Kind   ChoiceKind
 	ID     string
 	Reason ReasonCode
+	Item   int32
 }
 
 // PreviewSkill is a skill of the preview of the goal for the tutor: its full ID, its module's full
@@ -174,7 +179,8 @@ type PreviewSkill struct {
 
 // ReasonCode is why the engine gave what it chose: one value of the closed list ReasonCode of
 // cause.proto in spec's contracts, with its number, which api translates the code by. The adult
-// sees it; the learner is not told it. A test holds the names and numbers to the file.
+// sees it; the learner is not told it, but for ReasonToGoal. A test holds the names and numbers to
+// the file.
 type ReasonCode int32
 
 const (
@@ -191,6 +197,9 @@ const (
 	// A lesson the learner chose from its module's lessons: Choose never gives it, api records it for
 	// the run it opens, and the summary may name it as the code of a skill's last attempt.
 	ReasonLessonChosen ReasonCode = 10
+	// A skill an item of the goal for the tutor leads to, on a turn of the goal in a choice across the
+	// modules. The learner sees it too, a child as well, by the item Choice.Item names.
+	ReasonToGoal ReasonCode = 11
 )
 
 // ChoiceKind is what a choice gives: ChoiceKind of cause.proto, names and numbers.

@@ -365,15 +365,59 @@ func TestGoalChecks(t *testing.T) {
 	}
 }
 
-// Choose does not read the goal, its areas or the count of the choices across the modules: the
-// same input with them gives the same choice.
+// The goal steers the choice across the modules alone: with no goal, the areas and the count change
+// nothing; nor do the goal and the count on the skill chosen on the map, or in a choice of a
+// module's tasks, which api gives the task skill as the skill chosen; and on a turn of the goal
+// across the modules the goal gives its skill with its item.
 func TestGoalLeavesChooseAlone(t *testing.T) {
 	w := goalWorld(t)
 	w.issue(goTimes, exampleTime-200)
 	before := ready(w.in, w.p).choose()
-	w.goal(area("logic"), toSkill(goComp))
 	w.in.Summary.AcrossChoices = 7
 	if got := ready(w.in, w.p).choose(); got != before {
-		t.Errorf("with the goal chose %+v, without %+v", got, before)
+		t.Errorf("with areas and a count but no goal chose %+v, with neither %+v", got, before)
+	}
+
+	w.in.MapSkill = goComp
+	onMap := ready(w.in, w.p).choose()
+	for _, n := range []int64{0, 1, 2} {
+		w.in.Summary.AcrossChoices = n
+		w.goal(area("logic"), toSkill(goComp))
+		if got := ready(w.in, w.p).choose(); got != onMap || got.Reason != ReasonSkillChosen {
+			t.Errorf("on the map, at %d choices across the modules, with the goal chose %+v, without %+v", n, got, onMap)
+		}
+		w.goal()
+	}
+
+	w.in.MapSkill = ""
+	w.goal(area("logic"), toSkill(goComp))
+	w.in.Summary.AcrossChoices = 0
+	if got := ready(w.in, w.p).choose(); got.Reason != ReasonToGoal || got.Item != 1 || got == before {
+		t.Errorf("on a turn of the goal chose %+v", got)
+	}
+}
+
+// Of every three choices across the modules, by the count before each, the first two are turns of
+// the goal, counted from zero across the rounds, and the third the modules'.
+func TestGoalTurnOf(t *testing.T) {
+	type turn struct {
+		k    int64
+		goal bool
+	}
+	var got []turn
+	for n := range int64(9) {
+		k, goal := goalTurnOf(n)
+		if !goal {
+			k = -1
+		}
+		got = append(got, turn{k, goal})
+	}
+	want := []turn{{0, true}, {1, true}, {-1, false}, {2, true}, {3, true}, {-1, false}, {4, true}, {5, true}, {-1, false}}
+	if !slices.Equal(got, want) {
+		t.Errorf("turns %v, want %v", got, want)
+	}
+	// The largest count api may give still falls in a round, with no overflow.
+	if k, goal := goalTurnOf(1<<63 - 1); !goal || k != 2*((1<<63-1)/3)+1 {
+		t.Errorf("turn of the largest count: %d, %v", k, goal)
 	}
 }

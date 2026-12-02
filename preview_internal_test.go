@@ -150,22 +150,171 @@ func TestGoldenPreview(t *testing.T) {
 	}
 }
 
-// TestGoldenChooseWithGoal holds every vector of the choice with a goal, its areas and a count of
-// the choices across the modules beside the input: Choose does not read them.
+// TestGoldenChooseWithGoal holds every vector of the choice with no goal on the modules' turn of a
+// goal — the third choice across the modules of three, by the count —, with a goal and its areas
+// beside the input: the modules' turn is the choice with no goal. The vectors of the goal, which
+// have a goal of their own, are left out.
 func TestGoldenChooseWithGoal(t *testing.T) {
 	rel := readRelease(t)
 	for _, set := range goldenSets {
 		for _, s := range set.scenarios {
 			in := s.input(rel).input(t)
+			if len(in.Goal) > 0 {
+				continue
+			}
 			want := vector(t, s, in)
 			in = releaseAreas(in)
 			in.Goal = []GoalItem{{Area: "logic"}, {Skill: gComparing}, {Area: "numbers"}}
-			in.Summary.AcrossChoices = 4
-			if got := vector(t, s, in); got != want {
-				t.Errorf("%s/%s: with the goal\n%s\nnot\n%s", set.file, s.name, got, want)
+			for _, n := range []int64{2, 5, 302} {
+				in.Summary.AcrossChoices = n
+				if got := vector(t, s, in); got != want {
+					t.Errorf("%s/%s: with the goal, at %d choices across the modules\n%s\nnot\n%s", set.file, s.name, n, got, want)
+				}
 			}
 		}
 	}
+	// A vector of the goal whose branch is the goal's, or the probe or the repetition its turn gives
+	// in its module, is another choice with no goal; one of any other branch is the same.
+	for _, s := range goalScenarios {
+		in := s.input(rel).input(t)
+		with := vector(t, s, in)
+		in.Goal = nil
+		without := vector(t, s, in)
+		if took := slices.Contains([]string{"goal", "4", "5"}, s.branch); took != (with != without) {
+			t.Errorf("goal/%s: with the goal\n%s\nwith none\n%s", s.name, with, without)
+		}
+	}
+}
+
+// withGoal gives a golden input a goal for the tutor, its modules the areas of their skills, and
+// the count of the choices across the modules before it.
+func withGoal(g golden, count int64, goal ...GoalItem) golden {
+	g.modules = releaseAreas(Input{Modules: g.modules}).Modules
+	g.in.Goal, g.in.Summary.AcrossChoices = goal, count
+	return g
+}
+
+// bothMathsNew is olympiad maths and school maths for grade 3, neither practised.
+func bothMathsNew(rel map[string]release) golden {
+	return golden{modules: []Module{rel[releaseOlympiad].forAge("under_13"), rel[releaseGrade3].forAge("under_13")}, grade: learnerGrade3}
+}
+
+// timesTablesMastered is olympiad maths in its queue and school maths with times-tables mastered and
+// its lesson passed, handed out a day ago, after the olympiad's skills: the next modules' turn is
+// olympiad maths'.
+func timesTablesMastered(rel map[string]release) golden {
+	g := olympiadQueue(rel)
+	m := rel[releaseGrade3].forAge("under_13")
+	g.modules = append(g.modules, m)
+	g.state.Modules = append(g.state.Modules, module(releaseGrade3, 0.5, grade3Band, masteredState(gTimes, 1, 400, goldenTime-day)))
+	g.in.Runs = append(g.in.Runs, passed(lessonNamed(m, "times-tables"), goldenTime-day))
+	g.in.Summary.Skills = append(g.in.Summary.Skills, issued(goldenTime-day, gTimes)...)
+	return g
+}
+
+// bothMathsMastered is olympiad maths in its queue and school maths as grade3Mastered has it, with
+// the choices of school maths counted before: school maths was handed out last, so the next modules'
+// turn is olympiad maths'.
+func bothMathsMastered(rel map[string]release, choices int64) golden {
+	g := olympiadQueue(rel)
+	gr := grade3Mastered(rel)
+	g.modules = append(g.modules, gr.modules...)
+	g.state.Modules = append(g.state.Modules, gr.state.Modules...)
+	g.in.Runs = append(g.in.Runs, gr.in.Runs...)
+	g.in.Summary.Skills = append(g.in.Summary.Skills, gr.in.Summary.Skills...)
+	g.in.Summary.Modules = []ModuleChoices{{Module: releaseGrade3, Choices: choices}}
+	return g
+}
+
+// goalScenarios are the vectors of the goal for the tutor in the choice across the modules: the
+// goal's turns, the first two of every three choices by the count, with the turns of its items; the
+// branches that come before a turn of the goal or take it; and the modules' turn, the third.
+var goalScenarios = []scenario{
+	// An area leads across the modules: logic is olympiad maths', while the modules' turn would give
+	// school maths, never handed out.
+	{"area-across-the-modules", "goal", func(rel map[string]release) golden {
+		return withGoal(bothMathsNew(rel), 0, GoalItem{Area: "logic"})
+	}},
+	// The third choice of three is the modules' turn, as with no goal.
+	{"third-choice-the-modules-turn", "6", func(rel map[string]release) golden {
+		return withGoal(bothMathsNew(rel), 2, GoalItem{Area: "logic"})
+	}},
+	// A skill in progress comes first in its area: counting-gaps, before times-tables, never practised.
+	{"area-in-progress-first", "goal", func(rel map[string]release) golden {
+		return withGoal(withGrade3(rel, olympiadQueue(rel)), 1, GoalItem{Area: "numbers"})
+	}},
+	// A skill leads through its prerequisites: comparing-fractions to times-tables first, then to
+	// fractions-of-a-whole, with the lesson on the new skill.
+	{"skill-its-first-prerequisite", "goal", func(rel map[string]release) golden {
+		return withGoal(withGrade3(rel, olympiadQueue(rel)), 3, GoalItem{Skill: gComparing})
+	}},
+	{"skill-its-next-prerequisite", "goal", func(rel map[string]release) golden {
+		return withGoal(timesTablesMastered(rel), 4, GoalItem{Skill: gComparing})
+	}},
+	// A retired skill leads to the skills that replaced it.
+	{"retired-skill", "goal", func(rel map[string]release) golden {
+		m := rel[releaseGrade3].forAge("under_13")
+		var tasks []learnermodel.Task
+		for _, c := range rel[releaseGrade3].module.Pool {
+			tasks = append(tasks, c.Task)
+		}
+		gr, err := learnermodel.NewGraph(releaseGrade3, m.Graph.Bands, m.Graph.Skills,
+			[]learnermodel.RetiredSkill{{ID: sid(releaseGrade3, "fractions"), ReplacedBy: []string{gFractions, gComparing}}}, tasks)
+		if err != nil {
+			panic(err)
+		}
+		m.Graph = gr
+		g := grade3Mastered(rel)
+		g.modules = []Module{m}
+		g.state.Modules[0].Skills = slices.DeleteFunc(slices.Clone(g.state.Modules[0].Skills), func(s learnermodel.SkillState) bool { return s.Skill == gFractions })
+		return withGoal(g, 0, GoalItem{Skill: sid(releaseGrade3, "fractions")})
+	}},
+	// An item whose list is empty gives its turn to the next: space leads nowhere, logic does.
+	{"empty-item-skipped", "goal", func(rel map[string]release) golden {
+		return withGoal(bothMathsNew(rel), 0, GoalItem{Area: "space"}, GoalItem{Area: "logic"})
+	}},
+	// Three items take turns 1, 2, 1, 3: the fourth turn of the goal, at the count 4, is the third
+	// item's.
+	{"third-item-its-turn", "goal", func(rel map[string]release) golden {
+		return withGoal(withGrade3(rel, olympiadQueue(rel)), 4, GoalItem{Area: "logic"}, GoalItem{Area: "space"}, GoalItem{Skill: gComparing})
+	}},
+	// Every list empty: the goal's turn is the modules', as with no goal — here the bottom of the
+	// ladder.
+	{"every-list-empty", "9-new", func(rel map[string]release) golden {
+		return withGoal(olympiadLadder(rel), 0, GoalItem{Area: "logic"})
+	}},
+	// In the module of the goal's skill, the probe and the repetition on their turns come first,
+	// though the modules' turn would be the other module's.
+	{"probe-in-the-goal-module", "4", func(rel map[string]release) golden {
+		g := olympiadQueue(rel)
+		g.state.Modules[0].Skills[1] = practised(oGaps, -3, 6, goldenTime-2*day)
+		g.in.Summary.Modules = []ModuleChoices{{Module: releaseOlympiad, Choices: 11}}
+		return withGoal(withGrade3(rel, g), 0, GoalItem{Area: "logic"})
+	}},
+	{"repetition-in-the-goal-module", "5", func(rel map[string]release) golden {
+		return withGoal(bothMathsMastered(rel, 13), 1, GoalItem{Skill: gComparing})
+	}},
+	{"goal-off-the-repetition-turn", "goal", func(rel map[string]release) golden {
+		return withGoal(bothMathsMastered(rel, 14), 1, GoalItem{Skill: gComparing})
+	}},
+	// The lesson of an open run and consolidation take a turn of the goal.
+	{"open-run-on-the-goal-turn", "1", func(rel map[string]release) golden {
+		g := olympiadQueue(rel)
+		l := lessonNamed(g.modules[0], "pigeonhole-basic-grades-3-4")
+		g.in.Runs = append(g.in.Runs, Run{Lesson: l.ID, Skills: l.Skills})
+		return withGoal(g, 0, GoalItem{Area: "numbers"})
+	}},
+	{"consolidation-on-the-goal-turn", "3", func(rel map[string]release) golden {
+		g := withGrade3(rel, olympiadQueue(rel))
+		g.in.Last, g.in.HasLast = failedOn(tid(releaseOlympiad, "gaps-34-d3-1"), oGaps), true
+		return withGoal(g, 0, GoalItem{Skill: gComparing})
+	}},
+	// A skill chosen on the map reads no goal.
+	{"map-reads-no-goal", "2", func(rel map[string]release) golden {
+		g := olympiadQueue(rel)
+		g.in.MapSkill = oPigeon
+		return withGoal(g, 0, GoalItem{Area: "numbers"})
+	}},
 }
 
 // The properties of the preview, on the random inputs of the choice's properties with a random goal:
