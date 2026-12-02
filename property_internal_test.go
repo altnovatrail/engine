@@ -3,6 +3,7 @@ package engine
 import (
 	"math/rand/v2"
 	"slices"
+	"strings"
 	"testing"
 
 	learnermodel "github.com/altnovatrail/learner-model"
@@ -239,8 +240,9 @@ func shuffledInput(rng *rand.Rand, in Input) Input {
 //   - the third choice of the round, a goal with no items and a skill chosen on the map give the
 //     choice with no goal;
 //   - each of the first two is the choice with no goal, or the probe or the repetition of a module,
-//     or the goal's: the first skill of the list of the item whose turn it is, in the first pass
-//     whose lists are not all empty, by a lesson on it or a task on it.
+//     or the own turn of the module of the goal's skill while it places the learner, or the goal's:
+//     the first skill of the list of the item whose turn it is, in the first pass whose lists are
+//     not all empty, by a lesson on it or a task on it.
 func TestGoalChoiceProperties(t *testing.T) {
 	rel := readRelease(t)
 	rng := rand.New(rand.NewPCG(476, 2026))
@@ -282,6 +284,8 @@ func TestGoalChoiceProperties(t *testing.T) {
 			}
 			switch {
 			case c == without, c.Reason == ReasonProbe, c.Reason == ReasonRepetition:
+			case c.Reason != ReasonToGoal && placingTurn(t, in, c):
+				codes[c.Reason]++
 			case c.Reason == ReasonToGoal:
 				if why := towardItsItem(t, in, c); why != "" {
 					t.Fatalf("input %d at %d: %+v %s", k, n, c, why)
@@ -291,9 +295,38 @@ func TestGoalChoiceProperties(t *testing.T) {
 			}
 		}
 	}
-	if codes[ReasonToGoal] == 0 {
-		t.Errorf("no input gives a choice toward the goal: its properties went unchecked")
+	if codes[ReasonToGoal] == 0 || len(codes) < 2 {
+		t.Errorf("codes of the goal's turns %v: a choice toward the goal or a module's placement went unchecked", codes)
 	}
+}
+
+// placingTurn tells whether a choice is the own turn of the module of the goal's skill while that
+// module places the learner: the first pass whose lists are not all empty takes a skill of a
+// module placing the learner, and the choice is a lesson or a task of that module, with no item,
+// the one that module's own turn gives in that pass.
+func placingTurn(t *testing.T, in Input, c Choice) bool {
+	t.Helper()
+	pr, err := prepare(in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	k, _ := goalTurnOf(in.Summary.AcrossChoices)
+	for _, second := range []bool{false, true} {
+		skillsOf := func(i int) []skillView { return pr.skills(i, second) }
+		lists := pr.goalLists(skillsOf)
+		item, ok := goalTurn(lists, k)
+		if !ok {
+			continue
+		}
+		s := lists[item][0]
+		if !pr.placing(s.module, skillsOf(s.module)) {
+			return false
+		}
+		own, ok := pr.turn(s.module, skillsOf(s.module), second)
+		return ok && c == own && c.Item == 0 && c.Kind != ChoiceNothing &&
+			strings.HasPrefix(c.ID, in.Modules[s.module].Graph.Module+"/")
+	}
+	return false
 }
 
 // towardItsItem tells, in words, how a choice toward the goal is not the goal's own, or "".

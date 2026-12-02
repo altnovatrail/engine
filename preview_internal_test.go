@@ -174,13 +174,14 @@ func TestGoldenChooseWithGoal(t *testing.T) {
 		}
 	}
 	// A vector of the goal whose branch is the goal's, or the probe or the repetition its turn gives
-	// in its module, is another choice with no goal; one of any other branch is the same.
+	// in its module, or the placement of that module, is another choice with no goal; one of any
+	// other branch is the same.
 	for _, s := range goalScenarios {
 		in := s.input(rel).input(t)
 		with := vector(t, s, in)
 		in.Goal = nil
 		without := vector(t, s, in)
-		if took := slices.Contains([]string{"goal", "4", "5"}, s.branch); took != (with != without) {
+		if took := slices.Contains([]string{"goal", "4", "5"}, s.branch) || strings.HasPrefix(s.name, "placement-"); took != (with != without) {
 			t.Errorf("goal/%s: with the goal\n%s\nwith none\n%s", s.name, with, without)
 		}
 	}
@@ -226,14 +227,49 @@ func bothMathsMastered(rel map[string]release, choices int64) golden {
 	return g
 }
 
+// placed gives each module named that has no state a state past its trial series — olympiad maths
+// at about the start of grade 3, school maths as its other vectors have it — and, when the summary
+// counts none of its choices, one choice more than its placement takes, so that the goal's turn is
+// the goal's. A module that has a state or a row keeps it as it is.
+func placed(g golden, modules ...string) golden {
+	g.state.Modules = slices.Clone(g.state.Modules)
+	g.in.Summary.Modules = slices.Clone(g.in.Summary.Modules)
+	for _, id := range modules {
+		if !slices.ContainsFunc(g.state.Modules, func(m learnermodel.ModuleState) bool { return m.Module == id }) {
+			level, band := 2.0, band34
+			if id == releaseGrade3 {
+				level, band = 0.5, grade3Band
+			}
+			g.state.Modules = append(g.state.Modules, module(id, level, band))
+		}
+		if !slices.ContainsFunc(g.in.Summary.Modules, func(m ModuleChoices) bool { return m.Module == id }) {
+			g.in.Summary.Modules = append(g.in.Summary.Modules, ModuleChoices{Module: id, Choices: placementChoices + 1})
+		}
+	}
+	return g
+}
+
+// enumerationOnly is olympiad maths as olympiadQueue has it, but for counting-gaps, neither
+// practised nor handed out: a skill of the lowest tier still new.
+func enumerationOnly(rel map[string]release) golden {
+	g := olympiadQueue(rel)
+	g.state.Modules = slices.Clone(g.state.Modules)
+	g.state.Modules[0].Skills = slices.DeleteFunc(slices.Clone(g.state.Modules[0].Skills), func(s learnermodel.SkillState) bool { return s.Skill == oGaps })
+	g.in.Runs = slices.DeleteFunc(slices.Clone(g.in.Runs), func(r Run) bool { return slices.Contains(r.Skills, oGaps) })
+	g.in.Summary.Skills = slices.DeleteFunc(slices.Clone(g.in.Summary.Skills), func(s SkillIssue) bool { return s.Skill == oGaps })
+	return g
+}
+
 // goalScenarios are the vectors of the goal for the tutor in the choice across the modules: the
 // goal's turns, the first two of every three choices by the count, with the turns of its items; the
-// branches that come before a turn of the goal or take it; and the modules' turn, the third.
+// branches that come before a turn of the goal or take it, and the placement of the module of the
+// goal's skill; and the modules' turn, the third. Where a module of the goal's skill is to place
+// the learner no more, the vector has it placed.
 var goalScenarios = []scenario{
 	// An area leads across the modules: logic is olympiad maths', while the modules' turn would give
 	// school maths, never handed out.
 	{"area-across-the-modules", "goal", func(rel map[string]release) golden {
-		return withGoal(bothMathsNew(rel), 0, GoalItem{Area: "logic"})
+		return withGoal(placed(bothMathsNew(rel), releaseOlympiad), 0, GoalItem{Area: "logic"})
 	}},
 	// The third choice of three is the modules' turn, as with no goal.
 	{"third-choice-the-modules-turn", "6", func(rel map[string]release) golden {
@@ -241,12 +277,12 @@ var goalScenarios = []scenario{
 	}},
 	// A skill in progress comes first in its area: counting-gaps, before times-tables, never practised.
 	{"area-in-progress-first", "goal", func(rel map[string]release) golden {
-		return withGoal(withGrade3(rel, olympiadQueue(rel)), 1, GoalItem{Area: "numbers"})
+		return withGoal(placed(withGrade3(rel, olympiadQueue(rel)), releaseOlympiad), 1, GoalItem{Area: "numbers"})
 	}},
 	// A skill leads through its prerequisites: comparing-fractions to times-tables first, then to
 	// fractions-of-a-whole, with the lesson on the new skill.
 	{"skill-its-first-prerequisite", "goal", func(rel map[string]release) golden {
-		return withGoal(withGrade3(rel, olympiadQueue(rel)), 3, GoalItem{Skill: gComparing})
+		return withGoal(placed(withGrade3(rel, olympiadQueue(rel)), releaseGrade3), 3, GoalItem{Skill: gComparing})
 	}},
 	{"skill-its-next-prerequisite", "goal", func(rel map[string]release) golden {
 		return withGoal(timesTablesMastered(rel), 4, GoalItem{Skill: gComparing})
@@ -271,12 +307,25 @@ var goalScenarios = []scenario{
 	}},
 	// An item whose list is empty gives its turn to the next: space leads nowhere, logic does.
 	{"empty-item-skipped", "goal", func(rel map[string]release) golden {
-		return withGoal(bothMathsNew(rel), 0, GoalItem{Area: "space"}, GoalItem{Area: "logic"})
+		return withGoal(placed(bothMathsNew(rel), releaseOlympiad), 0, GoalItem{Area: "space"}, GoalItem{Area: "logic"})
 	}},
 	// Three items take turns 1, 2, 1, 3: the fourth turn of the goal, at the count 4, is the third
 	// item's.
 	{"third-item-its-turn", "goal", func(rel map[string]release) golden {
-		return withGoal(withGrade3(rel, olympiadQueue(rel)), 4, GoalItem{Area: "logic"}, GoalItem{Area: "space"}, GoalItem{Skill: gComparing})
+		return withGoal(placed(withGrade3(rel, olympiadQueue(rel)), releaseGrade3), 4, GoalItem{Area: "logic"}, GoalItem{Area: "space"}, GoalItem{Skill: gComparing})
+	}},
+	// While the module of the goal's skill places the learner, the goal's turn is that module's own:
+	// in its trial series, olympiad maths never practised gives its new skill where the modules' turn
+	// would give school maths; past it, with at most five choices before, its skill of the lowest tier
+	// not handed out; past five choices, the goal's skill.
+	{"placement-in-the-trial-series", "6", func(rel map[string]release) golden {
+		return withGoal(bothMathsNew(rel), 0, GoalItem{Area: "logic"})
+	}},
+	{"placement-the-lowest-tier-first", "6", func(rel map[string]release) golden {
+		return withGoal(withGrade3(rel, enumerationOnly(rel)), 0, GoalItem{Area: "logic"})
+	}},
+	{"placement-over-past-five-choices", "goal", func(rel map[string]release) golden {
+		return withGoal(placed(withGrade3(rel, enumerationOnly(rel)), releaseOlympiad), 0, GoalItem{Area: "logic"})
 	}},
 	// Every list empty: the goal's turn is the modules', as with no goal — here the bottom of the
 	// ladder.

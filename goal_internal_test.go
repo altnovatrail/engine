@@ -392,8 +392,65 @@ func TestGoalLeavesChooseAlone(t *testing.T) {
 	w.in.MapSkill = ""
 	w.goal(area("logic"), toSkill(goComp))
 	w.in.Summary.AcrossChoices = 0
+	w.placed(olympiadMath)
 	if got := ready(w.in, w.p).choose(); got.Reason != ReasonToGoal || got.Item != 1 || got == before {
 		t.Errorf("on a turn of the goal chose %+v", got)
+	}
+}
+
+// placed gives a module its trial series over and one choice more than its placement takes.
+func (w *many) placed(module string) {
+	w.readout(module).TrialOver = true
+	w.choices(module, placementChoices+1)
+}
+
+// While the module of the goal's skill places the learner — its trial series, then, with at most
+// five choices of its own before, its skills of the lowest tier within reach not handed out — a
+// turn of the goal is that module's own turn, with its codes; then the goal's skill comes. The
+// module of another item's skill does not hold the goal back.
+func TestGoalWaitsForPlacement(t *testing.T) {
+	w := goalWorld(t)
+	w.goal(area("logic"))
+	w.issue(goEnum, exampleTime-day)
+	toGoal := Choice{Kind: ChoiceTask, ID: tid(olympiadMath, "enum-12-d1-1"), Reason: ReasonToGoal, Item: 1}
+	ownTurn := Choice{Kind: ChoiceTask, ID: tid(olympiadMath, "gaps-12-d2-1"), Reason: ReasonNewSkill}
+	check := func(what string, want Choice) {
+		t.Helper()
+		if got := ready(w.in, w.p).choose(); got != want {
+			t.Errorf("%s: chose %+v, want %+v", what, got, want)
+		}
+	}
+	// In the trial series, olympiad maths takes the goal's turn as its own: counting-gaps, new, where
+	// the modules' turn would be school maths', never handed out.
+	check("in the trial series", ownTurn)
+	w.choices(olympiadMath, placementChoices+1)
+	check("in the trial series past five choices", ownTurn)
+
+	// Past the trial series, with at most five choices before, counting-gaps of the lowest tier, not handed out,
+	// comes first; once it is handed out, the goal's skill.
+	w.readout(olympiadMath).TrialOver = true
+	w.choices(olympiadMath, placementChoices)
+	check("at most five choices before, a skill of the lowest tier new", ownTurn)
+	w.issue(goGaps, exampleTime-2*day)
+	check("at most five choices before, the lowest tier handed out", toGoal)
+
+	// Past five choices, the goal's skill, though counting-gaps be new.
+	w.in.Summary.Skills = slices.DeleteFunc(w.in.Summary.Skills, func(s SkillIssue) bool { return s.Skill == goGaps })
+	w.choices(olympiadMath, placementChoices+1)
+	check("past five choices", toGoal)
+
+	// School maths in its trial series, the module of the second item's skill, holds back no turn of
+	// the first item; its own item's turn is its own turn.
+	if w.readout(grade3Math).TrialOver {
+		t.Fatal("school maths is past its trial series")
+	}
+	w.goal(area("logic"), toSkill(goTimes))
+	w.in.Summary.AcrossChoices = 3
+	check("the first item's turn, school maths in its trial series", toGoal)
+	w.in.Summary.AcrossChoices = 1
+	if got := ready(w.in, w.p).choose(); got.Reason == ReasonToGoal || got.Item != 0 ||
+		!strings.HasPrefix(got.ID, grade3Math+"/") {
+		t.Errorf("the second item's turn, school maths in its trial series: chose %+v", got)
 	}
 }
 

@@ -19,8 +19,8 @@ import (
 // In a choice across the modules, two choices of every three are the goal's turns, the third the
 // modules' turn as with no goal, so that no module loses its probes and repetitions; a turn of the
 // goal comes after the lesson of an open run and consolidation, which take it, and gives the first
-// skill of its item's list, unless the module of that skill has its probe or its repetition on
-// their turn.
+// skill of its item's list, unless the module of that skill is still placing the learner, which
+// takes the turn as the module's own, or has its probe or its repetition on their turn.
 
 const (
 	goalItemsMost = 3 // the most items a goal has
@@ -30,6 +30,11 @@ const (
 	// and the rest the modules' turns.
 	goalRound int64 = 3
 	goalTurns int64 = 2
+
+	// A module's choices, by its own count, through which its skills of the lowest tier come before
+	// the goal, counted before the choice: past it, and not before, its probe and repetition can come.
+	// Only a run of sim changes it.
+	placementChoices int64 = 5
 )
 
 // goalSkill is a skill an item of the goal leads to: its module's place in Input.Modules, its tier,
@@ -183,14 +188,41 @@ func goalTurnOf(n int64) (int64, bool) {
 	return goalTurns*(n/goalRound) + n%goalRound, n%goalRound < goalTurns
 }
 
+// placing tells whether the module at place i is still placing the learner, so that a turn of the
+// goal in it is the module's own turn: its trial series is not over, or, with at most
+// placementChoices choices of its own before this one, a skill of its lowest tier is within reach,
+// was never handed out and waits for no lesson of the author's order.
+// The level the model gives a module settles on answers the learner gives across its skills; the
+// goal's practice of a few skills, chosen by that level, would set learners of one truth who
+// started at different levels on different paths before it settles.
+func (pr prepared) placing(i int, skills []skillView) bool {
+	module := pr.in.Modules[i].Graph.Module
+	if !moduleReadout(pr.in, module).TrialOver {
+		return true
+	}
+	if moduleChoices(pr.in, module) > placementChoices {
+		return false
+	}
+	ms := pr.mods[i]
+	tier := func(v skillView) int32 {
+		k, _ := ms.at(v.id)
+		return ms.tiers[k]
+	}
+	lowest := tier(slices.MinFunc(skills, func(a, b skillView) int { return cmp.Compare(tier(a), tier(b)) }))
+	return slices.ContainsFunc(skills, func(v skillView) bool {
+		return tier(v) == lowest && v.reachable && !v.issued && !v.awaitsLesson
+	})
+}
+
 // onGoalTurn is a turn of the goal in a pass across the modules: with a goal, on a turn by the count
-// of the choices across the modules, the first skill of the list whose item the turn takes — in
-// its module, the probe or the repetition on their turn first, with their codes; else the lesson
-// on the skill when there is one, else the task on it in the corridor, with ReasonToGoal and the
-// item's number. A skill of a list is within reach in the pass, so it has a candidate. Off the
-// goal's turns, with no goal, and when every list of the pass is empty, it gives nothing, and the
-// modules take the turn.
-func (pr prepared) onGoalTurn(skillsOf func(i int) []skillView) (Choice, bool) {
+// of the choices across the modules, the first skill of the list whose item the turn takes. While
+// the module of that skill is placing the learner, the turn is that module's own turn, branches
+// 4–9, with their codes; else in that module the probe or the repetition on their turn come first,
+// with their codes; else the lesson on the skill when there is one, else the task on it in the
+// corridor, with ReasonToGoal and the item's number. A skill of a list is within reach in the pass,
+// so either gives a lesson or a task. Off the goal's turns, with no goal, and when every list of
+// the pass is empty, it gives nothing, and the modules take the turn.
+func (pr prepared) onGoalTurn(skillsOf func(i int) []skillView, second bool) (Choice, bool) {
 	k, turn := goalTurnOf(pr.in.Summary.AcrossChoices)
 	if len(pr.in.Goal) == 0 || !turn {
 		return Choice{}, false
@@ -201,6 +233,9 @@ func (pr prepared) onGoalTurn(skillsOf func(i int) []skillView) (Choice, bool) {
 		return Choice{}, false
 	}
 	s := lists[item][0]
+	if pr.placing(s.module, skillsOf(s.module)) {
+		return pr.turn(s.module, skillsOf(s.module), second)
+	}
 	if c, ok := pr.onItsTurn(s.module, skillsOf(s.module)); ok {
 		return c, true
 	}
@@ -219,9 +254,9 @@ func (pr prepared) onGoalTurn(skillsOf func(i int) []skillView) (Choice, bool) {
 // candidates — the tasks on pause too —, so that a pause after a lesson does not hide a skill;
 // it does not read MapSkill, nor Summary.AcrossChoices. A list holds a skill only within reach,
 // so a skill with no task in the pool api gives is in none: the pool sets which skills the
-// preview leaves out. Consolidation, the probe and repetition are no part of it. It writes
-// nothing, neither to its input nor anywhere else, and the same input gives the same preview,
-// whatever the order of its lists.
+// preview leaves out. Consolidation, the probe, repetition and a module's placement are no part
+// of it. It writes nothing, neither to its input nor anywhere else, and the same input gives the
+// same preview, whatever the order of its lists.
 //
 // It refuses, with ErrInvalid, what Choose refuses, the goal's checks last: a goal of more than
 // three items, an item that names neither an area nor a skill or both, an item twice, a skill twice

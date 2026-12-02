@@ -367,3 +367,42 @@ Which expressions of the kind the choice rule computes Go's compiler fuses into 
 - `(p1+p2)/2 - 0.775` — `FNMSUBD` on arm64, `FMSUB` on ppc64le and s390x, `FMSUBD` on riscv64 and loong64; `float64((p1+p2)/2) - 0.775` — a separate multiplication and subtraction on all five; on amd64 with GOAMD64 v3 — fused in neither case.
 - `s*0.5 - 0.775` — `FNMSUBD` on arm64, `FMSUB` on ppc64le and `FMSUBD` on riscv64.
 - `s/float64(n) - 0.775` — `FDIVD` and `FSUBD` on arm64 and riscv64, `FDIV` and `FSUB` on ppc64le: a division by a variable does not fuse.
+
+## 13. The goal for the tutor and fairness by the grade
+
+Why the first run of the engine with a goal failed fairness by the grade, and the candidates of the goal's placement. These are measurements for the rule; `sim` judges the goal by its own criterion on a run of its own. What came of them is in [architecture.md](architecture.md).
+
+**How it was counted.** 2026-12-02, in the container of `engine`: 20 processors, go1.27.4, the load average 15–20 during the runs. A copy of `sim` at 0d775d5 in a temporary folder, its `go.work` on the working tree of `engine` with each candidate and on `learner-model` at 5d7070f; the copy changed only the number of learners `sim evaluate` reads, so that it reads 1,000. The populations of the goal's criterion — `T-none`, `T-area`, `T-skill`, `D-grade1`, `D-grade3`, `D-grade5`, `TD-grade1`, `TD-grade3`, `TD-grade5` —, 1,000 working learners a cell, in 20 parts by `sim run -part` and `sim merge`, about 170 s by the clock a run; the final candidate also at 2,000, 335 s, read by `sim evaluate` of 0d775d5 unchanged. The numbers are of `learner-model` at 5d7070f, as the first run of the goal was: on `v0.1.6`, which `go.mod` of `engine` pins, the model starts some learners elsewhere, and a run on it would give others. A program in the copy read the steps of the runs: θ of the model after each answer, the codes and the IDs of the choices. The copies, the program and the runs do not go into the repository.
+
+**The cause.** With the goal from the first choice, the grade's learner and the reference's, one truth, part from the first choice: the lists hold only skills within reach, by P, which the model's start sets — `TD-grade1` and `TD-grade3` choose differently at the first choice in every pair, `D-grade1` and `D-grade3` after 7.6 answers on average (200 learners). The goal took the trial series too: at the 5th answer θ of `TD-grade3` is 1.48 against 2.03 of `D-grade3`, and the mean |Δθ| of the pair 0.82 against 0.49. Past the trial series the goal's practice of a few skills still parts the paths: of the 1,000 pairs of grade 1 whose estimates came together within the first ten answers with no goal, 673, there were 552 with the goal yielding the trial series alone. The lists that do not trust a mastery on fewer than 3, 5 or 8 pieces of evidence, and the turn that takes the skill of its list handed out longest ago, give `M11` of the trial series alone to the digit, or within 0.7 answers (200 learners).
+
+**The candidates**, 1,000 learners: the checks of `fair` that fail, as the worse end of the paired interval against the tolerance, and `E7.ratio` of `T-area` and `T-skill`.
+
+| Candidate: while ... the goal's turn is ... | `fair`: the checks that fail | `T-area` | `T-skill` |
+|---|---|---|---|
+| none — the goal from the first choice | four: grade 1 `M11.answers` 48.8 at 10.2, `M11.same` 0.269 at 0.070; grade 5 `M11.answers` 9.1 at 7.7, `M11.same` 0.071 at 0.070 | 0.662 [0.643; 0.682] | 0.997 [0.994; 0.9994] |
+| the trial series of the goal's module — the modules' turn | grade 1 `M11.answers` 8.4 at 5.2 | 0.702 [0.685; 0.719] | 0.997 [0.994; 0.9994] |
+| the same — the module's own turn | grade 1 `M11.answers` 8.4 at 5.2 | 0.676 [0.656; 0.694] | 0.997 [0.994; 0.9994] |
+| the trial series, or at most 3 or 5 choices of the module — the modules' turn | none | 0.704; 0.719 | 1 [1; 1] |
+| the trial series, or fewer than 20 or 40 pieces of evidence of the module — its own turn | `M11.band`: grade 1 0.0225 at 0.0189, grade 5 0.0230 at 0.0217; grade 1 0.0206 at 0.0189 | 0.705; 0.770 | 0.9987 [0.9966; 1] |
+| the trial series, or a skill of the lowest tier within reach not handed out | grade 1 `M11.band` 0.0225 at 0.0189 | 0.741 [0.725; 0.757] | 0.997 [0.994; 0.9994] |
+| the same with at most 3 choices of the module before | none | 0.673 [0.654; 0.692] | 0.997 [0.994; 0.9994] |
+| the same with at most 5 choices of the module before | none | 0.690 [0.672; 0.708] | 0.997 [0.994; 0.9994] |
+
+On `T-skill`, a count of the module's choices or of its pieces of evidence keeps the goal back past the first lessons of school maths, which are long, a lesson counted once: the ten learners of 1,000 who reach `comparing-fractions` with the goal at the 72nd answer reach it at the 95th by a count of evidence, and by a count of choices at the 101st–103rd, as with no goal. The lowest tier of school maths is `times-tables` alone. Every skill of the lowest tier with no bound of choices holds the goal back on olympiad maths, where the lowest tier has eight skills, and the shares of the tasks by band after the 50th answer move apart.
+
+**The final candidate**, the trial series or, with at most 5 choices of the module before, a skill of its lowest tier within reach not handed out, the module's own turn, 2,000 learners — SHA-256 of the run `efc4f21b…98a0`, its header naming the commit of `engine` before the change, on whose working tree it ran — beside the first run of the goal, `d6623372…fdd0`:
+
+| Check | The first run | The final candidate |
+|---|---|---|
+| grade 1 `M11.answers`, `TD-` against `D-` | 61.3 against 17.1; worse by at most 47.5, the tolerance 7.3 | 16.9 against 17.1; worse by at most 0.96, the tolerance 2.64 |
+| grade 1 `M11.same` | 0.666 against 0.909; 0.267 at 0.051 | 0.921 against 0.909; 0.0025 at 0.031 |
+| grade 1 `M11.band` | 0.0217 against 0.0177; 0.0101 at 0.0137 | 0.0231 against 0.0177; 0.0116 at 0.0133 |
+| grade 5 `M11.answers` | 38.7 against 32.5; 8.66 at 5.54 | 33.3 against 32.5; 2.61 at 4.09 |
+| grade 5 `M11.same` | 0.773 against 0.812; 0.063 at 0.051 | 0.814 against 0.812; 0.017 at 0.041 |
+| grade 5 `M11.band` | 0.0111 against 0.0066; 0.0102 at 0.0122 | 0.0152 against 0.0066; 0.0152 at 0.0155 |
+| `T-area` `E7.ratio` | 0.665 [0.652; 0.678] | 0.689 [0.677; 0.703]; `E7.never` 0.29 against 0.46 |
+| `T-skill` `E7.ratio` | 0.998 [0.996; 0.9997] | the same, every learner's `E7` the same |
+| `E8` of `T-skill`: repetitions and probes; R* on the last day | 2.362 against 2.405; 0.9275 against 0.9301 | the same |
+
+`just gate` on the working tree with the final candidate, on the `sim` its CI pins: 69 numbers of 69 within their bands and to the bit.

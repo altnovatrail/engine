@@ -61,7 +61,7 @@ func (pr prepared) pass(second bool) (Choice, bool) {
 			return c, true
 		}
 	}
-	if c, ok := pr.onGoalTurn(skillsOf); ok {
+	if c, ok := pr.onGoalTurn(skillsOf, second); ok {
 		return c, true
 	}
 	for _, i := range pr.turns() {
@@ -231,10 +231,7 @@ func (pr prepared) onItsTurn(i int, skills []skillView) (Choice, bool) {
 	in := pr.in
 	module := in.Modules[i].Graph.Module
 	mr := moduleReadout(in, module)
-	var n int64
-	if j := slices.IndexFunc(in.Summary.Modules, func(m ModuleChoices) bool { return m.Module == module }); j >= 0 {
-		n = in.Summary.Modules[j].Choices
-	}
+	n := moduleChoices(in, module)
 
 	// Branch 4: past the trial series, on the turn of the probe, a skill on pause with candidates,
 	// the easiest of them.
@@ -332,4 +329,13 @@ func byReview(a, b skillView) int {
 		return cmp.Compare(a.read.LastPractice, b.read.LastPractice)
 	}
 	return cmp.Compare(ra.At, rb.At)
+}
+
+// moduleChoices gives the number of a module's choices before this one, by the summary: zero for a
+// module with no row.
+func moduleChoices(in Input, module string) int64 {
+	if j := slices.IndexFunc(in.Summary.Modules, func(m ModuleChoices) bool { return m.Module == module }); j >= 0 {
+		return in.Summary.Modules[j].Choices
+	}
+	return 0
 }
