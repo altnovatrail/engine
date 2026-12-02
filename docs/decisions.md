@@ -4,7 +4,7 @@
 >
 > **Rule:** do not propose again what was rejected without new facts. If a decision has to change, ask the author and rewrite its entry in its place, and every entry the change touches: an entry is its text in force — what was decided, why, what was rejected and what a change of it edits —, git keeps the old text, and the commit says why. An entry's number stands in its heading alone: an entry cites no other entry and no section, says in words what it rests on, and carries no date of who decided it and no amendment; a fact that no run of ours checks cites its one record of [sources.md](sources.md), a measurement its record of [measurements.md](measurements.md), and `spec`'s are cited as `sources 2.3 spec`.
 >
-> The repository was set up 2026-10-19 from the template of `spec` v0.1.0; the tag it stands on is the `spec` submodule's, and an entry on a move to a tag says what the tag brings to `engine` and what is changed here. How it comes to differ from the template — tools in the devcontainer, rules in RUN.md — is recorded here as a decision. Next number — R34.
+> The repository was set up 2026-10-19 from the template of `spec` v0.1.0; the tag it stands on is the `spec` submodule's, and an entry on a move to a tag says what the tag brings to `engine` and what is changed here. How it comes to differ from the template — tools in the devcontainer, rules in RUN.md — is recorded here as a decision. Next number — R35.
 >
 > Open questions that concern several repositories — О-, П-, Т- — are in the registers of `spec`, in `spec/docs/product.md`, `spec/docs/privacy.md` and `spec/docs/repositories.md`. What is still to decide in the component itself is in [architecture.md](architecture.md).
 
@@ -751,3 +751,31 @@
 - passed counting as "mastered" for the queue — the skill would leave the queue though the model has not claimed it, and with no review date of a mastered skill nothing would bring it back but rotation.
 
 — *Consequence:* `types.go`; `choose.go`; `open.go`; `docs/architecture.md`.
+
+## The goal for the tutor: its lists, its turns and the preview
+
+**R34. The rule of the goal for the tutor gives each item of the goal its list — the skills it leads to that the choice could give now, in the order it takes them — and the items take turns: one item `[1]`, two `[1, 2]`, three `[1, 2, 1, 3]`, a turn whose item's list is empty going to the next item in the queue. `PreviewGoal` gives the first five skills toward a goal by those turns, from the queue's first turn, each with its module and the number of its item, and writes nothing. The inputs are the engine's own simple types: the goal, `Input.Goal`; the area of each skill of a module, `Module.Areas`, from `skill_areas` of its package; and the count of the choices across the modules, `Summary.AcrossChoices`, from which the goal's turns are counted. `Choose` reads none of them yet: where the goal's turn stands among its branches is decided with it, and `sim` judges it.**
+- **A list.** An area: its skills across the modules of the engine, those in progress — evidence of their own, not mastered — first, then the rest, each part by depth. A skill: its prerequisites of its module not mastered, through theirs too, by depth, then itself; a skill mastered, nothing. A skill the current version of its module retired: the skills that replaced it, one step, as `learner-model` carries the progress — the prerequisites of those not mastered, then them. An item that names nothing among the engine's modules has an empty list.
+- **Depth** is the tier of `skill_tiers`, then the module's full ID, then the skill's, byte by byte.
+- **Only what the choice could give now**: a skill with a verdict, open by the rule "open", anchors as there, within reach by the core of the rule, not mastered by the model, and not waiting for its lesson of the author's order.
+- **The count** is the records of choices that name neither a module nor a skill, before this choice, that gave a lesson or a task, a lesson once. `api` folds it from the records of choices it keeps, for a choice and for its repeat alike.
+- **The preview** reads the input as a choice does, with the candidates of the second pass, the tasks on pause too; a turn takes the first skill of its item's list not given before. It reads neither the skill from the map nor the count, and `api` gives it the pool by the age category, as the skill map counts tasks. It refuses a goal of more than three items, an item of neither an area nor a skill or of both, an item twice, a skill twice in a module's areas or not in its graph, a retired skill twice in a graph and a count below zero, beyond what a choice refuses.
+
+— *Why:*
+- the goal steers which reachable skill and module come next: a skill the choice could not give is no step toward it, and a turn on it would give nothing;
+- a mastered skill leaves the lists: the goal leads to mastering, and the repetition of a mastered skill keeps its own turn in its module; otherwise a goal reached would keep its turns on skills already mastered;
+- the module before the skill within a tier, so that a module whose ID another's begins with does not reorder them;
+- one count is the least `api` can give: which choices are the goal's and which item's turn is next both follow from it, and `api` folds it from records it keeps anyway;
+- the preview from the queue's first turn shows where the goal leads, the first item first, the same for a goal saved and a draft and at every visit until the learner's state changes, and needs no record of choices; the second pass's candidates keep a skill whose tasks are on pause for a day after its lesson.
+
+— *Rejected:*
+- the last choices across the modules with their codes and items as the input — larger than a count, and a goal's turn taken by consolidation or a probe carries no code of the goal;
+- two counts, of the goal's turns and of the share of three — two numbers to keep in step where one gives both;
+- a count of the goal's turns since the goal was set — `api` would join its records of choices to the goal sets of the evidence log by time;
+- the preview from where the next choice stands — a draft would start from another item than its first;
+- the preview as the next choices — the choices after the first hang on how the attempts before them end, and a choice is recorded;
+- the first pass's candidates for the preview — a skill would leave it for a day after its lesson;
+- a mastered skill at the end of an area's list — a goal reached would keep its turns;
+- the areas in `learner-model`'s `Graph` — the model has no subject.
+
+— *Consequence:* `goal.go`; `types.go`; `goal_internal_test.go`; `preview_internal_test.go`; `testdata/preview/`; `docs/architecture.md`.

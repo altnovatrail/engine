@@ -4,7 +4,7 @@ What the [README](../README.md) of the repository leaves out, which says only wh
 
 ## Documents
 
-- [architecture.md](architecture.md) — the component: what it does and does not do, its data and links, what the card left to decide — all of it decided — and how it is built.
+- [architecture.md](architecture.md) — the component: what it does and does not do, its data and links, what the card left to decide — all of it decided but where the turn of the goal for the tutor stands in the choice — and how it is built.
 - [decisions.md](decisions.md) — the decision log: what was decided, why, and what was rejected.
 - [sources.md](sources.md) — the records of the facts no run checks that the documents rest on, each with its address, the date read and a quote.
 - [measurements.md](measurements.md) — the results of measurements: what was measured, how, on what, and the numbers.

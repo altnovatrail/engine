@@ -1,0 +1,11 @@
+no-goal goal=none preview=none
+numbers-across-maths goal=area:numbers preview=1:grade-3-math/skill/times-tables,1:olympiad-math/skill/counting-gaps
+numbers-in-progress-first goal=area:numbers preview=1:olympiad-math/skill/counting-gaps,1:grade-3-math/skill/times-tables
+skill-and-its-prerequisites goal=skill:grade-3-math/skill/comparing-fractions preview=1:grade-3-math/skill/times-tables
+skill-prerequisites-mastered goal=skill:grade-3-math/skill/comparing-fractions preview=1:grade-3-math/skill/comparing-fractions
+skill-reached goal=skill:grade-3-math/skill/comparing-fractions preview=none
+retired-skill goal=skill:grade-3-math/skill/fractions preview=1:grade-3-math/skill/fractions-of-a-whole,1:grade-3-math/skill/comparing-fractions
+three-items-one-empty goal=area:logic,area:language,skill:grade-3-math/skill/comparing-fractions preview=1:olympiad-math/skill/combinatorics-enumeration,3:grade-3-math/skill/times-tables
+one-skill-two-items goal=area:numbers,skill:grade-3-math/skill/times-tables preview=1:grade-3-math/skill/times-tables,1:olympiad-math/skill/counting-gaps
+nothing-within-reach goal=area:logic preview=none
+module-not-connected goal=skill:grade-3-math/skill/times-tables,area:space preview=none

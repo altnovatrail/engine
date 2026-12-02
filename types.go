@@ -22,6 +22,18 @@ type Input struct {
 	Last       Last         // the last closed attempt of the profile, when HasLast
 	HasLast    bool
 	Summary    Summary // what was handed out before
+	// The goal for the tutor of the profile: its items in order, the first the most important, three
+	// at most; empty — no goal. The rule of the goal reads it, with Module.Areas, for PreviewGoal;
+	// Choose does not read it.
+	Goal []GoalItem
+}
+
+// GoalItem is an item of the goal for the tutor, one of the two: an area, by its code in the
+// closed list of the module format, or a skill, by its full ID — a skill the current version of its
+// module retired too, which leads to the skills that replaced it.
+type GoalItem struct {
+	Area  string
+	Skill string
 }
 
 // Module is a module of the engine: the graph of its current version, and the pool and the
@@ -30,6 +42,16 @@ type Module struct {
 	Graph   learnermodel.Graph
 	Pool    []Candidate
 	Lessons []Lesson // the lessons that suit the learner whole
+	// The area of each skill of the graph, from skill_areas of the package: the rule of the goal
+	// reads it for an item that is an area. A skill with none is in no area.
+	Areas []SkillArea
+}
+
+// SkillArea is the area of a skill of a module: its full ID, and the code of its area as the
+// package gives it, the fallback area of the module's subject filled in.
+type SkillArea struct {
+	Skill string
+	Area  string
 }
 
 // Candidate is a task of the pool: its description, and the traps of its items.
@@ -94,6 +116,10 @@ type Summary struct {
 	Skills  []SkillIssue
 	Modules []ModuleChoices
 	Tasks   []TaskSolution
+	// The choices across the modules before this one that gave a lesson or a task, a lesson counted
+	// once: the records of choices that name neither a module nor a skill. The turns of the goal's
+	// items are counted by it; Choose does not read it yet.
+	AcrossChoices int64
 }
 
 // SkillIssue is when a skill was last handed out, by a task on it or by a lesson that teaches it,
@@ -136,6 +162,14 @@ type Choice struct {
 	Kind   ChoiceKind
 	ID     string
 	Reason ReasonCode
+}
+
+// PreviewSkill is a skill of the preview of the goal for the tutor: its full ID, its module's full
+// ID, and the number of the goal's item it leads to, from 1, by the item's place in Input.Goal.
+type PreviewSkill struct {
+	Skill  string
+	Module string
+	Item   int32
 }
 
 // ReasonCode is why the engine gave what it chose: one value of the closed list ReasonCode of
