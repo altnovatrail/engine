@@ -315,9 +315,8 @@ var moduleScenarios = []scenario{
 	}},
 }
 
-// vector writes the line of one vector: its name and branch, the choice — with the number of the
-// goal's item beside REASON_CODE_TO_GOAL —, and for a task the bits of the P the engine computed
-// of it on each of its primary skills with a verdict.
+// vector writes the line of one vector: its name and branch, the choice, and for a task the bits of
+// the P the engine computed of it on each of its primary skills with a verdict.
 func vector(t *testing.T, s scenario, in Input) string {
 	t.Helper()
 	c, err := Choose(in)
@@ -330,9 +329,6 @@ func vector(t *testing.T, s scenario, in Input) string {
 		line += " " + c.ID
 	}
 	line += " " + reasonNames[c.Reason]
-	if c.Item != 0 {
-		line += fmt.Sprintf(" item=%d", c.Item)
-	}
 	if c.Kind == ChoiceTask {
 		pr, err := prepare(in)
 		if err != nil {
@@ -387,8 +383,7 @@ func TestGoldenChoose(t *testing.T) {
 
 // TestGoldenCodes holds the code of each scenario to the code of its branch in branchCodes, and
 // requires a scenario of every branch: so every branch gives its code, and the rule gives each of
-// the codes Choose gives, REASON_CODE_ROTATION at its three places; and an item of the goal beside
-// REASON_CODE_TO_GOAL alone.
+// the codes Choose gives, REASON_CODE_ROTATION at its three places.
 func TestGoldenCodes(t *testing.T) {
 	rel := readRelease(t)
 	seen := map[string]bool{}
@@ -403,7 +398,7 @@ func TestGoldenCodes(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if want := branchCodes[k].code; c.Reason != want || (c.Kind == ChoiceNothing) != (want == ReasonUnspecified) || (c.Item != 0) != (want == ReasonToGoal) {
+			if want := branchCodes[k].code; c.Reason != want || (c.Kind == ChoiceNothing) != (want == ReasonUnspecified) {
 				t.Errorf("%s/%s: branch %s gives %+v, want the code %s", set.file, s.name, s.branch, c, reasonNames[want])
 			}
 			seen[s.branch], codes[c.Reason] = true, true

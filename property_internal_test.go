@@ -236,22 +236,21 @@ func shuffledInput(rng *rand.Rand, in Input) Input {
 // The properties of the goal for the tutor in the choice, on the same random inputs with the areas
 // of the release's skills, a random goal and three choices in a row by the count — a round:
 //   - the same input gives the same choice, in any order of its lists and of the modules' areas;
-//   - an item of the goal comes with REASON_CODE_TO_GOAL, and only with it, within the goal;
-//   - the third choice of the round, a goal with no items and a skill chosen on the map give the
-//     choice with no goal;
+//   - the third choice of the round, no goal and a skill chosen on the map give the choice with no
+//     goal, to the bit;
 //   - each of the first two is the choice with no goal, or the probe or the repetition of a module,
 //     or the own turn of the module of the goal's skill while it places the learner, or the goal's:
-//     the first skill of the list of the item whose turn it is, in the first pass whose lists are
-//     not all empty, by a lesson on it or a task on it.
+//     a lesson on or a task on the first skill of the area's list, a skill of the area, in the first
+//     pass whose list is not empty, with REASON_CODE_TO_GOAL, which comes on no other choice.
 func TestGoalChoiceProperties(t *testing.T) {
 	rel := readRelease(t)
 	rng := rand.New(rand.NewPCG(476, 2026))
 	codes := map[ReasonCode]int{}
 	for k := range propertyInputs {
 		in := releaseAreas(randomInput(t, rng, rel))
-		in.Goal = randomGoal(rng, in)
+		in.Goal = randomGoal(rng)
 		none := in
-		none.Goal = nil
+		none.Goal = ""
 		without, err := Choose(none)
 		if err != nil {
 			t.Fatalf("input %d: %v", k, err)
@@ -270,13 +269,10 @@ func TestGoalChoiceProperties(t *testing.T) {
 			if again, _ := Choose(sh); again != c {
 				t.Fatalf("input %d at %d: chose %+v, and %+v in another order", k, n, c, again)
 			}
-			if (c.Item != 0) != (c.Reason == ReasonToGoal) || c.Item < 0 || int(c.Item) > len(in.Goal) {
-				t.Fatalf("input %d at %d: %+v with a goal of %d items", k, n, c, len(in.Goal))
-			}
 			if c.Reason == ReasonToGoal {
 				codes[c.Reason]++
 			}
-			if _, turn := goalTurnOf(n); !turn || len(in.Goal) == 0 || in.MapSkill != "" {
+			if !goalTurnOf(n) || in.Goal == "" || in.MapSkill != "" {
 				if c != without {
 					t.Fatalf("input %d at %d: chose %+v, with no goal %+v", k, n, c, without)
 				}
@@ -287,7 +283,7 @@ func TestGoalChoiceProperties(t *testing.T) {
 			case c.Reason != ReasonToGoal && placingTurn(t, in, c):
 				codes[c.Reason]++
 			case c.Reason == ReasonToGoal:
-				if why := towardItsItem(t, in, c); why != "" {
+				if why := towardTheArea(t, in, c); why != "" {
 					t.Fatalf("input %d at %d: %+v %s", k, n, c, why)
 				}
 			default:
@@ -301,53 +297,48 @@ func TestGoalChoiceProperties(t *testing.T) {
 }
 
 // placingTurn tells whether a choice is the own turn of the module of the goal's skill while that
-// module places the learner: the first pass whose lists are not all empty takes a skill of a
-// module placing the learner, and the choice is a lesson or a task of that module, with no item,
-// the one that module's own turn gives in that pass.
+// module places the learner: the first pass whose list is not empty takes a skill of a module
+// placing the learner, and the choice is a lesson or a task of that module, the one that module's
+// own turn gives in that pass.
 func placingTurn(t *testing.T, in Input, c Choice) bool {
 	t.Helper()
 	pr, err := prepare(in)
 	if err != nil {
 		t.Fatal(err)
 	}
-	k, _ := goalTurnOf(in.Summary.AcrossChoices)
 	for _, second := range []bool{false, true} {
 		skillsOf := func(i int) []skillView { return pr.skills(i, second) }
-		lists := pr.goalLists(skillsOf)
-		item, ok := goalTurn(lists, k)
-		if !ok {
+		list := pr.areaList(skillsOf)
+		if len(list) == 0 {
 			continue
 		}
-		s := lists[item][0]
+		s := list[0]
 		if !pr.placing(s.module, skillsOf(s.module)) {
 			return false
 		}
 		own, ok := pr.turn(s.module, skillsOf(s.module), second)
-		return ok && c == own && c.Item == 0 && c.Kind != ChoiceNothing &&
-			strings.HasPrefix(c.ID, in.Modules[s.module].Graph.Module+"/")
+		return ok && c == own && c.Kind != ChoiceNothing && strings.HasPrefix(c.ID, in.Modules[s.module].Graph.Module+"/")
 	}
 	return false
 }
 
-// towardItsItem tells, in words, how a choice toward the goal is not the goal's own, or "".
-func towardItsItem(t *testing.T, in Input, c Choice) string {
+// towardTheArea tells, in words, how a choice toward the goal is not the goal's own, or "".
+func towardTheArea(t *testing.T, in Input, c Choice) string {
 	t.Helper()
 	pr, err := prepare(in)
 	if err != nil {
 		t.Fatal(err)
 	}
-	k, _ := goalTurnOf(in.Summary.AcrossChoices)
 	for _, second := range []bool{false, true} {
-		lists := pr.goalLists(func(i int) []skillView { return pr.skills(i, second) })
-		item, ok := goalTurn(lists, k)
-		if !ok {
+		list := pr.areaList(func(i int) []skillView { return pr.skills(i, second) })
+		if len(list) == 0 {
 			continue
 		}
-		if int(c.Item) != item+1 {
-			return "names another item than the turn's"
-		}
-		s := lists[item][0]
+		s := list[0]
 		m := in.Modules[s.module]
+		if !slices.Contains(m.Areas, SkillArea{Skill: s.view.id, Area: in.Goal}) {
+			return "leads to " + s.view.id + ", of another area"
+		}
 		if c.Kind == ChoiceTask && slices.ContainsFunc(m.Pool, func(cd Candidate) bool {
 			return cd.Task.ID == c.ID && slices.Contains(primaries(cd.Task), s.view.id)
 		}) || c.Kind == ChoiceLesson && slices.ContainsFunc(m.Lessons, func(l Lesson) bool {
@@ -355,7 +346,7 @@ func towardItsItem(t *testing.T, in Input, c Choice) string {
 		}) {
 			return ""
 		}
-		return "is on no skill " + s.view.id + " of its item's list leads to first"
+		return "is on no skill " + s.view.id + " the area's list leads to first"
 	}
-	return "comes though every list is empty"
+	return "comes though the area's list is empty"
 }

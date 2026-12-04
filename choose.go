@@ -24,11 +24,11 @@ import (
 //
 // Choose runs the rule: the lesson of an open run; then on the skill chosen on the map, or in "My
 // subjects" — consolidation in the module of the last closed attempt, then, on a turn of the goal
-// for the tutor, the goal's skill, then the modules in turn, with the repetition, the lessons on
-// the new and the author's order —; then a second pass with the tasks on pause, and gives a lesson
-// or a task with the code of its branch, or nothing to give. Two choices across the modules of
-// every three, by Summary.AcrossChoices, are the goal's turns, and the third is the modules' turn
-// as with no goal.
+// for the tutor, the first skill of its area, then the modules in turn, with the repetition, the
+// lessons on the new and the author's order —; then a second pass with the tasks on pause, and
+// gives a lesson or a task with the code of its branch, or nothing to give. Two choices across the
+// modules of every three, by Summary.AcrossChoices, are the goal's turns, and the third is the
+// modules' turn as with no goal.
 func Choose(in Input) (Choice, error) {
 	pr, err := prepare(in)
 	if err != nil {
