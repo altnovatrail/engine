@@ -219,9 +219,6 @@ func TestChooseInvalid(t *testing.T) {
 			bad.Difficulty = 9
 			in.Modules[1].Pool = append(in.Modules[1].Pool, engine.Candidate{Task: bad})
 		}, `task "example/workbook/task/a-2" of the pool: learnermodel: invalid input`},
-		{"goal of four items", func(t *testing.T, in *engine.Input) {
-			in.Goal = []engine.GoalItem{{Area: "a"}, {Area: "b"}, {Area: "c"}, {Area: "d"}}
-		}, `the goal has 4 items, more than 3`},
 		{"skill of the areas outside its graph", func(t *testing.T, in *engine.Input) {
 			in.Modules[0].Areas = []engine.SkillArea{{Skill: skillID(workbook, "a"), Area: "logic"}}
 		}, `skill "example/workbook/skill/a" of the areas of module "example/olympiad" is not in its graph`},

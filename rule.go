@@ -44,7 +44,7 @@ func (pr prepared) choose() Choice {
 }
 
 // pass runs one pass of the rule after branch 1: on the skill chosen on the map, or in "My
-// subjects", where the goal's lists are of the pass's candidates too.
+// subjects", where the goal's list is of the pass's candidates too.
 func (pr prepared) pass(second bool) (Choice, bool) {
 	if pr.in.MapSkill != "" {
 		return pr.onMap(second)
