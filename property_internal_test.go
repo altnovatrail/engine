@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"fmt"
 	"math/rand/v2"
 	"slices"
 	"strings"
@@ -349,4 +350,64 @@ func towardTheArea(t *testing.T, in Input, c Choice) string {
 		return "is on no skill " + s.view.id + " the area's list leads to first"
 	}
 	return "comes though the area's list is empty"
+}
+
+// The properties of AreaLeft, on the same random inputs with the areas of the release's skills and a
+// random goal:
+//   - the same input gives the same answer, in any order of its lists and of the modules' areas, and
+//     leaves the input as it was;
+//   - the answer does not change with the count of the choices across the modules, the skill chosen
+//     on the map, the summary, the lesson runs, the attempts closed by "Done" and the last attempt;
+//   - with no area left, the preview is empty; an empty preview may still have the area left.
+func TestAreaLeftProperties(t *testing.T) {
+	rel := readRelease(t)
+	rng := rand.New(rand.NewPCG(573, 2026))
+	seen := map[string]int{}
+	for k := range propertyInputs {
+		in := releaseAreas(randomInput(t, rng, rel))
+		in.Goal = randomGoal(rng)
+		in.Summary.AcrossChoices = int64(rng.IntN(1000))
+		before := fmt.Sprintf("%#v", in)
+		left, err := AreaLeft(in)
+		if err != nil {
+			t.Fatalf("input %d: %v", k, err)
+		}
+		if after := fmt.Sprintf("%#v", in); after != before {
+			t.Fatalf("input %d: AreaLeft changed its input", k)
+		}
+		sh := shuffledInput(rng, in)
+		for i := range sh.Modules {
+			sh.Modules[i].Areas = shuffled(rng, sh.Modules[i].Areas)
+		}
+		if other, err := AreaLeft(sh); err != nil || other != left {
+			t.Fatalf("input %d: %v, and %v (%v) in another order", k, left, other, err)
+		}
+		bare := in
+		bare.Summary, bare.Runs, bare.RubricDone, bare.Last, bare.HasLast, bare.MapSkill = Summary{AcrossChoices: int64(rng.IntN(1000))}, nil, nil, Last{}, false, ""
+		if other, err := AreaLeft(bare); err != nil || other != left {
+			t.Fatalf("input %d: %v, and %v (%v) with no summary, runs, attempts or skill from the map", k, left, other, err)
+		}
+		preview, err := PreviewGoal(in)
+		if err != nil {
+			t.Fatalf("input %d: %v", k, err)
+		}
+		if !left && len(preview) > 0 {
+			t.Fatalf("input %d: the area %q has nothing left, and the preview is %+v", k, in.Goal, preview)
+		}
+		switch {
+		case in.Goal == "":
+			if left {
+				t.Fatalf("input %d: with no goal, an area left", k)
+			}
+		case !left:
+			seen["none left"]++
+		case len(preview) == 0:
+			seen["left, the preview empty"]++
+		default:
+			seen["left, the preview not empty"]++
+		}
+	}
+	if len(seen) < 3 {
+		t.Errorf("answers with a goal %v: some went unchecked", seen)
+	}
 }

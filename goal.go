@@ -4,13 +4,16 @@ import (
 	"cmp"
 	"slices"
 	"strings"
+
+	learnermodel "github.com/altnovatrail/learner-model"
 )
 
 // The goal for the tutor: one area, which leads to its skills across the modules of the engine that
 // the choice could give now — within reach, not mastered, and not waiting for a lesson of the
-// author's order —, in the order the goal takes them. A list empty in a pass leads nowhere in it;
-// empty in the preview, it says that the area has nothing left within reach, and api ends the goal
-// as reached.
+// author's order —, in the order the goal takes them. A list empty in a pass leads nowhere in it,
+// and the modules take the turn: it says only that the goal has nothing to give now. Whether the
+// area has a skill left at all, now or once the learner grows, is AreaLeft's word, by which api
+// ends the goal as reached.
 //
 // In a choice across the modules, two choices of every three are the goal's turns, the third the
 // modules' turn as with no goal, so that no module loses its probes and repetitions; a turn of the
@@ -143,9 +146,9 @@ func (pr prepared) onGoalTurn(skillsOf func(i int) []skillView, second bool) (Ch
 
 // PreviewGoal gives the first skills toward the goal for the tutor, the area in.Goal: five at most,
 // each once, with its module, in the order of the area's list; fewer when the list holds fewer, and
-// none with no goal. With a goal, none says that the area has nothing left within reach: each of its
-// skills with a verdict, across the modules of the engine, is mastered, out of reach, or waits for a
-// lesson of the author's order; api then ends the goal as reached.
+// none with no goal. With a goal, none says only that the goal has nothing to give now — each skill
+// of the area with a verdict is mastered, out of reach for now, or waits for a lesson of the
+// author's order — and ends no goal: AreaLeft says whether the area has a skill left.
 //
 // It reads the input as Choose does, over every module of the engine, with the second pass's
 // candidates — the tasks on pause too —, so that a pause after a lesson does not hide a skill;
@@ -165,6 +168,59 @@ func PreviewGoal(in Input) ([]PreviewSkill, error) {
 		return nil, err
 	}
 	return pr.preview(), nil
+}
+
+// AreaLeft tells whether the area of the goal for the tutor, in.Goal, has a skill left, within reach
+// now or once the learner grows: a skill of the area with a verdict, in a module of the engine, not
+// mastered by the learner model, and primary in an item with a verdict of a task of its module's
+// pool, which api gives by the age category whatever the route to AI. False is the engine's word
+// that the area has nothing left — each of its skills mastered or with no task to practise it —, by
+// which api ends the goal as reached; with no goal it is false too, and there is no goal to end.
+//
+// A skill out of reach for now — below the corridor, behind prerequisites not met, or waiting for a
+// lesson of the author's order — is left: it comes within reach as the learner grows, and until
+// then the goal's level and its month are what end the goal. So the answer depends neither on the
+// lesson runs, a pause after a lesson or a solution seen, nor on the choices before — the count of
+// the choices across the modules, each module's own — and a module's placement. A skill its
+// package has retired is in no graph of the current version, and so in no area. A skill of the
+// preview is left, so with none left the preview is empty; an empty preview does not say that none
+// is left.
+//
+// It reads neither MapSkill nor Summary.AcrossChoices, but for the check of the count. It writes
+// nothing, neither to its input nor anywhere else, and the same input gives the same answer,
+// whatever the order of its lists. It refuses, with ErrInvalid, what PreviewGoal refuses.
+func AreaLeft(in Input) (bool, error) {
+	pr, err := prepare(in)
+	if err != nil {
+		return false, err
+	}
+	return pr.areaLeft(), nil
+}
+
+// areaLeft is AreaLeft once the input's checks have passed.
+func (pr prepared) areaLeft() bool {
+	area := pr.in.Goal
+	if area == "" {
+		return false
+	}
+	for i, m := range pr.in.Modules {
+		reads := sortedBy(moduleReadout(pr.in, m.Graph.Module).Skills, func(r learnermodel.SkillReadout) string { return r.Skill })
+		for _, a := range m.Areas {
+			if a.Area != area || !pr.mods[i].verdict(a.Skill) {
+				continue
+			}
+			if r, _ := lookup(reads, func(r learnermodel.SkillReadout) string { return r.Skill }, a.Skill); r.Mastered {
+				continue
+			}
+			if slices.ContainsFunc(pr.tasksOn(i, a.Skill), func(j int) bool {
+				_, ok := candidateOf(pr.pools[i][j], a.Skill, nil)
+				return ok
+			}) {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // preview is PreviewGoal once the input's checks have passed.

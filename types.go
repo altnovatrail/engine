@@ -24,9 +24,9 @@ type Input struct {
 	Summary    Summary // what was handed out before
 	// The goal for the tutor of the profile: one area, by its code in the closed list of the module
 	// format; empty — no goal. The rule of the goal reads it, with Module.Areas, in a choice across
-	// the modules — MapSkill empty — and in PreviewGoal. The engine does not know the list: an area
-	// no skill of its modules has leads nowhere. api gives no goal to a choice of a module's tasks,
-	// which is a choice inside one module.
+	// the modules — MapSkill empty —, in PreviewGoal and in AreaLeft. The engine does not know the
+	// list: an area no skill of its modules has leads nowhere. api gives no goal to a choice of a
+	// module's tasks, which is a choice inside one module.
 	Goal string
 }
 

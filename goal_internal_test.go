@@ -197,7 +197,7 @@ func TestGoalPreview(t *testing.T) {
 		previewed(olympiadMath, goGaps), previewed(grade3Math, goDiv))
 }
 
-// With a goal, an empty preview says that the area has nothing left within reach, and the choice
+// With a goal, an empty preview says that the goal has nothing to give now, and the choice
 // on the goal's turn is the modules' turn, as with no goal; a skill whose tasks are all on pause
 // keeps the preview, though the first pass leaves it out.
 func TestGoalNothingWithinReach(t *testing.T) {
@@ -352,5 +352,95 @@ func TestGoalTurnOf(t *testing.T) {
 	// The largest count api may give still falls in a round.
 	if !goalTurnOf(1<<63 - 1) {
 		t.Errorf("the largest count is the modules' turn")
+	}
+}
+
+func (w *many) wantLeft(want bool) {
+	w.t.Helper()
+	if got := ready(w.in, w.p).areaLeft(); got != want {
+		w.t.Errorf("the area %q left: %v, want %v", w.in.Goal, got, want)
+	}
+}
+
+// The area has a skill left while the goal has nothing to give now: a skill out of the corridor, one
+// behind a prerequisite not met, and one waiting for its lesson of the author's order are left,
+// though the preview is empty.
+func TestAreaLeftWithNothingToGiveNow(t *testing.T) {
+	w := goalWorld(t)
+	w.goal("logic")
+	w.placed(olympiadMath)
+	w.probabilities([]px{{"enum-*", 0.4}, {"pigeon-*", 0.4}})
+	w.wantPreview()
+	w.wantLeft(true)
+
+	o, g := olympiad(t), grade3(t)
+	o.Areas = areas(o, "numbers", nil)
+	g.Areas = areas(g, "numbers", map[string]string{goComp: "space"})
+	w2 := newMany(t, o, g)
+	w2.goal("space")
+	if w2.open(goComp) {
+		t.Fatal("comparing-fractions open before fractions-of-a-whole")
+	}
+	w2.wantPreview()
+	w2.wantLeft(true)
+
+	e := essays(t, true)
+	e.Areas = areas(e, "language", nil)
+	w3 := newMany(t, e)
+	w3.goal("language")
+	w3.wantPreview()
+	w3.wantLeft(true)
+}
+
+// The area has nothing left when each of its skills with a verdict is mastered or has no task of the
+// pool, or when no module of the engine has a skill of it; and with no goal there is no area.
+func TestAreaLeftNothing(t *testing.T) {
+	w := goalWorld(t)
+	w.goal("logic")
+	w.mastered(goEnum)
+	w.wantLeft(true)
+	w.mastered(goPigeon)
+	w.wantLeft(false)
+
+	w2 := goalWorld(t)
+	w2.goal("logic")
+	o := w2.moduleOf(goEnum)
+	var p []learnermodel.TaskReadout
+	pool := slices.Clone(w2.in.Modules[o].Pool)
+	w2.in.Modules[o].Pool = nil
+	for j, c := range pool {
+		if !strings.Contains(c.Task.ID, "/task/enum-") && !strings.Contains(c.Task.ID, "/task/pigeon-") {
+			w2.in.Modules[o].Pool = append(w2.in.Modules[o].Pool, c)
+			p = append(p, w2.p[o][j])
+		}
+	}
+	w2.p[o] = p
+	w2.wantLeft(false)
+	w2.goal("numbers")
+	w2.wantLeft(true)
+
+	w3 := goalWorld(t)
+	w3.goal("space")
+	w3.wantLeft(false)
+	w3.goal("")
+	w3.wantLeft(false)
+}
+
+// AreaLeft refuses what PreviewGoal refuses.
+func TestAreaLeftRefuses(t *testing.T) {
+	rel := readRelease(t)
+	in := releaseAreas(olympiadQueue(rel).input(t))
+	in.Goal = "logic"
+	in.Summary.AcrossChoices = -1
+	_, want := PreviewGoal(in)
+	if left, err := AreaLeft(in); left || err == nil || !errors.Is(err, ErrInvalid) || err.Error() != want.Error() {
+		t.Errorf("a count below zero: %v, %v; the preview %v", left, err, want)
+	}
+	in = releaseAreas(olympiadQueue(rel).input(t))
+	in.Goal = "logic"
+	in.Modules = append(in.Modules, in.Modules[0])
+	_, want = PreviewGoal(in)
+	if _, err := AreaLeft(in); !errors.Is(err, ErrInvalid) || err.Error() != want.Error() {
+		t.Errorf("a module twice: %v; the preview %v", err, want)
 	}
 }

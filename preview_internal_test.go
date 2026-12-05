@@ -65,7 +65,7 @@ var previewScenarios = []previewScenario{
 	{"numbers-past-the-first-tier", "numbers", grade3Mastered},
 	// A skill whose tasks are all on pause after its lesson stays in the preview.
 	{"numbers-on-pause", "numbers", scenarioNamed(grade3Scenarios, "after-the-lesson-second-pass")},
-	// The area has nothing left within reach: every skill mastered, out of reach, waiting for its
+	// The goal has nothing to give now: every skill mastered, out of reach, waiting for its
 	// lesson of the author's order, or of no module connected.
 	{"nothing-the-area-mastered", "numbers", grade3AllMastered},
 	{"nothing-within-reach", "logic", olympiadLadder},
@@ -403,5 +403,71 @@ func TestPreviewGoalRefuses(t *testing.T) {
 	in.Modules = append(in.Modules, in.Modules[0])
 	if _, err := PreviewGoal(in); !errors.Is(err, ErrInvalid) || !strings.Contains(err.Error(), "comes twice") {
 		t.Errorf("a module twice: %v", err)
+	}
+}
+
+// leftScenarios are the vectors of AreaLeft beside the preview: an area left with the preview empty
+// — in a lesson after wrong answers, out of reach, waiting for its lesson of the author's order —,
+// and an area with nothing left — mastered, with no task of the pool, of no module connected.
+var leftScenarios = []previewScenario{
+	{"no-goal", "", olympiadQueue},
+	{"left-across-maths", "numbers", bothMathsNew},
+	{"left-before-the-lesson", "logic", olympiadQueue},
+	// The lesson of combinatorics-enumeration again, its run open, after wrong answers in it that
+	// put the skill below the corridor: the preview empties, and the area is left as before.
+	{"left-in-a-lesson-after-wrong-answers", "logic", func(rel map[string]release) golden {
+		g := olympiadQueue(rel)
+		l := lessonNamed(g.modules[0], "combinatorics-enumeration-grades-3-4")
+		g.state.Modules = slices.Clone(g.state.Modules)
+		g.state.Modules[0].Skills = slices.Clone(g.state.Modules[0].Skills)
+		g.state.Modules[0].Skills[0] = practised(oEnum, -4, 10, goldenTime-60)
+		g.in.Runs = append(slices.Clone(g.in.Runs), Run{Lesson: l.ID, Skills: l.Skills})
+		g.in.Last, g.in.HasLast = failedOn(l.Tasks[0].ID, oEnum), true
+		g.in.Last.InLesson, g.in.Last.Lesson = true, l.ID
+		return g
+	}},
+	{"left-out-of-reach", "logic", olympiadLadder},
+	{"left-by-the-author-order", "language", func(rel map[string]release) golden {
+		return golden{modules: []Module{rel[releaseEssays].forAge("under_13")}}
+	}},
+	{"none-left-the-area-mastered", "numbers", grade3AllMastered},
+	{"none-left-no-task", "logic", func(rel map[string]release) golden {
+		g := olympiadQueue(rel)
+		g.modules = slices.Clone(g.modules)
+		g.modules[0].Pool = slices.DeleteFunc(slices.Clone(g.modules[0].Pool), func(c Candidate) bool {
+			return slices.ContainsFunc(primaries(c.Task), func(s string) bool { return s == oEnum || s == oPigeon })
+		})
+		return g
+	}},
+	{"none-left-the-area-not-connected", "space", olympiadQueue},
+}
+
+// TestGoldenAreaLeft holds AreaLeft of every scenario, beside its preview, to its vector in
+// testdata/preview/left.txt.
+func TestGoldenAreaLeft(t *testing.T) {
+	rel := readRelease(t)
+	var b strings.Builder
+	for _, s := range leftScenarios {
+		in := releaseAreas(s.input(rel).input(t))
+		in.Goal = s.goal
+		left, err := AreaLeft(in)
+		if err != nil {
+			t.Fatalf("%s: %v", s.name, err)
+		}
+		word := "no"
+		if left {
+			word = "yes"
+		}
+		b.WriteString(previewVector(t, s, in) + " left=" + word + "\n")
+	}
+	got := b.String()
+	path := filepath.Join("testdata", "preview", "left.txt")
+	if os.Getenv(updateEnv) == "1" {
+		if err := os.WriteFile(path, []byte(got), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if want := string(readFile(t, path)); got != want {
+		t.Fatalf("%s: AreaLeft is\n%s\nnot\n%s", path, got, want)
 	}
 }
