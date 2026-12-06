@@ -13,7 +13,7 @@ import (
 // author's order —, in the order the goal takes them. A list empty in a pass leads nowhere in it,
 // and the modules take the turn: it says only that the goal has nothing to give now. Whether the
 // area has a skill left at all, now or once the learner grows, is AreaLeft's word, by which api
-// ends the goal as reached.
+// ends the goal as one with nothing left to do, an end of its own and not the goal reached.
 //
 // In a choice across the modules, two choices of every three are the goal's turns, the third the
 // modules' turn as with no goal, so that no module loses its probes and repetitions; a turn of the
@@ -175,7 +175,8 @@ func PreviewGoal(in Input) ([]PreviewSkill, error) {
 // mastered by the learner model, and primary in an item with a verdict of a task of its module's
 // pool, which api gives by the age category whatever the route to AI. False is the engine's word
 // that the area has nothing left — each of its skills mastered or with no task to practise it —, by
-// which api ends the goal as reached; with no goal it is false too, and there is no goal to end.
+// which api ends the goal as one with nothing left to do, not as reached, which is the word of the
+// area's level alone; with no goal it is false too, and there is no goal to end.
 //
 // A skill out of reach for now — below the corridor, behind prerequisites not met, or waiting for a
 // lesson of the author's order — is left: it comes within reach as the learner grows, and until
