@@ -203,9 +203,11 @@ var (
 	grade3Band = learnermodel.BandRef{Place: 1, ID: "grade-3"}
 )
 
-// School maths for grade 3.
+// School maths for grade 3. With no evidence the model starts the learner a band below the
+// module's one band, so no skill is within reach yet, and the first lesson comes by the bottom of
+// the ladder.
 var grade3Scenarios = []scenario{
-	{"times-tables-lesson", "6", func(rel map[string]release) golden {
+	{"times-tables-lesson", "9-new", func(rel map[string]release) golden {
 		return golden{modules: []Module{rel[releaseGrade3].forAge("under_13")}, grade: learnerGrade3}
 	}},
 	{"after-the-lesson-second-pass", "3", func(rel map[string]release) golden {
@@ -258,8 +260,10 @@ func grade3Mastered(rel map[string]release) golden {
 			issued(goldenTime-day+60, gComparing))}}}
 }
 
-// Short essays, by the author's order: a step for each lesson in turn, then the queue; and a
-// child, who gets no writing-about-a-day.
+// Short essays, by the author's order: a step for each lesson in turn, then the bottom of the
+// ladder — with no evidence in the module, its one skill with a verdict, handed out by its lesson,
+// is out of reach at the level the model starts from; and a child, who gets no
+// writing-about-a-day.
 var essayScenarios = func() []scenario {
 	order := []string{"first-sentences", "reading-model-essays", "paragraphs", "endings", "improving-an-essay", "writing-about-a-day"}
 	var out []scenario
@@ -267,7 +271,7 @@ var essayScenarios = func() []scenario {
 		for _, age := range []string{"adult", "under_13"} {
 			branch := "6a"
 			if k == len(order) || age == "under_13" && k == len(order)-1 {
-				branch = "7"
+				branch = "9"
 			}
 			if age == "under_13" && k != len(order)-1 {
 				continue
@@ -293,9 +297,10 @@ var essayScenarios = func() []scenario {
 	return out
 }()
 
-// Both maths at once, and the AI closed.
+// Both maths at once, and the AI closed. The first turn is school maths', by its ID, with no skill
+// within reach yet.
 var moduleScenarios = []scenario{
-	{"both-maths-first-turn", "6", func(rel map[string]release) golden {
+	{"both-maths-first-turn", "9-new", func(rel map[string]release) golden {
 		return golden{modules: []Module{rel[releaseOlympiad].forAge("under_13"), rel[releaseGrade3].forAge("under_13")}, grade: learnerGrade3}
 	}},
 	{"both-maths-consolidation-in-its-module", "3", func(rel map[string]release) golden {

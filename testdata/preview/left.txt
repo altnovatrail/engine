@@ -1,5 +1,5 @@
 no-goal goal=none preview=none left=no
-left-across-maths goal=numbers preview=grade-3-math/skill/times-tables,olympiad-math/skill/counting-gaps left=yes
+left-across-maths goal=numbers preview=olympiad-math/skill/counting-gaps left=yes
 left-before-the-lesson goal=logic preview=olympiad-math/skill/combinatorics-enumeration left=yes
 left-in-a-lesson-after-wrong-answers goal=logic preview=none left=yes
 left-out-of-reach goal=logic preview=none left=yes

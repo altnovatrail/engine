@@ -1,6 +1,6 @@
 no-goal goal=none preview=none
-numbers-across-maths goal=numbers preview=grade-3-math/skill/times-tables,olympiad-math/skill/counting-gaps
-numbers-in-progress-first goal=numbers preview=olympiad-math/skill/counting-gaps,grade-3-math/skill/times-tables
+numbers-across-maths goal=numbers preview=olympiad-math/skill/counting-gaps
+numbers-in-progress-first goal=numbers preview=olympiad-math/skill/counting-gaps
 logic-across-maths goal=logic preview=olympiad-math/skill/combinatorics-enumeration
 numbers-past-the-first-tier goal=numbers preview=grade-3-math/skill/division-with-remainder,grade-3-math/skill/comparing-fractions
 numbers-on-pause goal=numbers preview=grade-3-math/skill/times-tables
