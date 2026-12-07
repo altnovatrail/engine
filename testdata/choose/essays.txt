@@ -4,5 +4,5 @@ adult-step-3 branch=6a lesson novatrail/english-essays/lesson/paragraphs REASON_
 adult-step-4 branch=6a lesson novatrail/english-essays/lesson/endings REASON_CODE_AUTHOR_ORDER
 adult-step-5 branch=6a lesson novatrail/english-essays/lesson/improving-an-essay REASON_CODE_AUTHOR_ORDER
 adult-step-6 branch=6a lesson novatrail/english-essays/lesson/writing-about-a-day REASON_CODE_AUTHOR_ORDER
-under_13-step-6 branch=7 task novatrail/english-essays/task/best-first-sentence-2 REASON_CODE_QUEUE p:choosing-a-first-sentence=3fe5555555555556
-adult-step-7 branch=7 task novatrail/english-essays/task/best-first-sentence-2 REASON_CODE_QUEUE p:choosing-a-first-sentence=3fe5555555555556
+under_13-step-6 branch=9 task novatrail/english-essays/task/best-first-sentence-1 REASON_CODE_ROTATION p:choosing-a-first-sentence=3fe2b88ac773284a
+adult-step-7 branch=9 task novatrail/english-essays/task/best-first-sentence-1 REASON_CODE_ROTATION p:choosing-a-first-sentence=3fe2b88ac773284a

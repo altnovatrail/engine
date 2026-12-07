@@ -244,11 +244,13 @@ var goalScenarios = []scenario{
 	{"area-across-the-modules", "goal", func(rel map[string]release) golden {
 		return withGoal(placed(bothMathsNew(rel), releaseOlympiad), 0, "logic")
 	}},
-	// The third choice of three is the modules' turn, as with no goal.
-	{"third-choice-the-modules-turn", "6", func(rel map[string]release) golden {
+	// The third choice of three is the modules' turn, as with no goal: school maths', by the bottom
+	// of the ladder.
+	{"third-choice-the-modules-turn", "9-new", func(rel map[string]release) golden {
 		return withGoal(bothMathsNew(rel), 2, "logic")
 	}},
-	// A skill in progress comes first in its area: counting-gaps, before times-tables, never practised.
+	// A skill in progress leads its area: counting-gaps, while times-tables, never practised, is out
+	// of reach at the level the model starts from.
 	{"area-in-progress-first", "goal", func(rel map[string]release) golden {
 		return withGoal(placed(withGrade3(rel, olympiadQueue(rel)), releaseOlympiad), 1, "numbers")
 	}},

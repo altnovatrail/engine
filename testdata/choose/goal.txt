@@ -1,7 +1,7 @@
 area-across-the-modules branch=goal lesson novatrail/olympiad-math/lesson/combinatorics-enumeration-grades-3-4 REASON_CODE_TO_GOAL
-third-choice-the-modules-turn branch=6 lesson novatrail/grade-3-math/lesson/times-tables REASON_CODE_NEW_SKILL
+third-choice-the-modules-turn branch=9-new lesson novatrail/grade-3-math/lesson/times-tables REASON_CODE_NEW_SKILL
 area-in-progress-first branch=goal task novatrail/olympiad-math/task/gaps-34-d1-1 REASON_CODE_TO_GOAL p:counting-gaps=3fe9f5cefe8ca9a4
-placement-in-the-trial-series branch=6 lesson novatrail/olympiad-math/lesson/combinatorics-enumeration-grades-3-4 REASON_CODE_NEW_SKILL
+placement-in-the-trial-series branch=6 lesson novatrail/olympiad-math/lesson/combinatorics-enumeration-grades-1-2 REASON_CODE_NEW_SKILL
 placement-the-lowest-tier-first branch=6 lesson novatrail/olympiad-math/lesson/counting-gaps-grades-3-4 REASON_CODE_NEW_SKILL
 placement-over-past-five-choices branch=goal task novatrail/olympiad-math/task/enum-34-d1-1 REASON_CODE_TO_GOAL p:combinatorics-enumeration=3fe9dc5fb2a50b17
 nothing-within-reach branch=9-new lesson novatrail/olympiad-math/lesson/combinatorics-enumeration-grades-1-2 REASON_CODE_NEW_SKILL
