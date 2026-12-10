@@ -72,8 +72,7 @@ func readout(t *testing.T, modules []engine.Module, engineModules []string) lear
 	return r
 }
 
-// fixture is a valid input over both modules, with runs, attempts with a rubric, a last attempt
-// and a summary.
+// fixture is a valid input over both modules, with runs, a last attempt and a summary.
 func fixture(t *testing.T) engine.Input {
 	t.Helper()
 	var modules []engine.Module
@@ -89,7 +88,6 @@ func fixture(t *testing.T) engine.Input {
 			{Lesson: olympiad + "/lesson/a", Skills: []string{skillID(olympiad, "a")}, End: engine.RunPassed, EndedAt: 900_000},
 			{Lesson: olympiad + "/lesson/a", Skills: []string{skillID(olympiad, "a")}},
 		},
-		RubricDone: []engine.RubricDone{{Task: olympiad + "/task/essay", At: 800_000}},
 		Last: engine.Last{
 			Task:    olympiad + "/task/a-1",
 			Results: []engine.SkillResult{{Skill: skillID(olympiad, "a"), Answered: 2, FirstRight: 1}},
@@ -328,7 +326,6 @@ func TestChooseOrder(t *testing.T) {
 					}
 				}
 				shuffle(rng, in.Runs)
-				shuffle(rng, in.RubricDone)
 				shuffle(rng, in.Summary.Skills)
 				shuffle(rng, in.Last.Results)
 				got, err := engine.Choose(in)

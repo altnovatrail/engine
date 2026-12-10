@@ -11,7 +11,7 @@ import (
 
 // Lessons, the author's order and nothing to give: the order of the lessons, the lesson on a skill,
 // branch 1 — the lesson of an open run —, branch 6a — the author's order —, and the skill chosen on
-// the map with a rubric or none.
+// the map without a verdict.
 
 // moduleSkills is what the lessons read of the graph of a module: its skills by ID, sorted, with
 // the assessability and the tier of each, and the skills of the module each needs through its
@@ -148,18 +148,6 @@ func (pr prepared) isRunning(lesson string) bool {
 	return found
 }
 
-// isDone tells whether an attempt of a task with a rubric was closed by "Done".
-func (pr prepared) isDone(task string) bool {
-	_, ok := pr.lastDone(task)
-	return ok
-}
-
-// lastDone gives when the latest attempt of a task with a rubric was closed by "Done".
-func (pr prepared) lastDone(task string) (int64, bool) {
-	d, ok := lookup(pr.done, func(d RubricDone) string { return d.Task }, task)
-	return d.At, ok
-}
-
 // isIssued tells whether a skill was handed out before, by the summary.
 func (pr prepared) isIssued(skill string) bool {
 	_, found := slices.BinarySearch(pr.issued, skill)
@@ -236,76 +224,28 @@ func (pr prepared) openRun() (Choice, bool) {
 	return Choice{}, false
 }
 
-// inLessons tells whether a lesson the engine gets names a task.
-func inLessons(lessons []Lesson, task string) bool {
-	return slices.ContainsFunc(lessons, func(l Lesson) bool {
-		return slices.ContainsFunc(l.Tasks, func(t learnermodel.Task) bool { return t.ID == task })
-	})
-}
-
-// rubricOf gives the primary skills with a rubric of a task of the module, sorted: a task with a
-// rubric has one.
-func (ms moduleSkills) rubricOf(t learnermodel.Task) []string {
-	var out []string
-	for _, s := range primaries(t) {
-		if k, ok := ms.at(s); ok && ms.assess[k] == learnermodel.AssessabilityRubric {
-			out = append(out, s)
-		}
-	}
-	return slices.Compact(sortedCopy(out))
-}
-
 // authorOrder is branch 6a in the module at place i, with the code REASON_CODE_AUTHOR_ORDER: the
 // first lesson of the author's order not passed and with no open run, all of whose lessons of the
-// author's order it comes after are passed; then a task with a rubric outside the lessons, with no
-// attempt closed by "Done", as a lesson of its skills with a rubric would — after the lessons of
-// the author's order of its own skills and of those it would come after are passed —, in the
-// order of its skills in the graph, then by ID. A lesson whose skills all have a verdict holds
-// neither: it is given on the new and by band.
-func (pr prepared) authorOrder(i int, second bool) (Choice, bool) {
+// author's order it comes after are passed. A lesson whose skills all have a verdict holds none
+// back: it is given on the new and by band.
+func (pr prepared) authorOrder(i int) (Choice, bool) {
 	ms := pr.mods[i]
 	m := pr.in.Modules[i]
-	waits := func(skills []string, own bool) bool {
+	waits := func(skills []string) bool {
 		return slices.ContainsFunc(m.Lessons, func(o Lesson) bool {
-			return ms.authorOrder(o.Skills) && !pr.isPassed(o.ID) &&
-				(ms.after(skills, o.Skills) || own && slices.ContainsFunc(o.Skills, func(s string) bool { return slices.Contains(skills, s) }))
+			return ms.authorOrder(o.Skills) && !pr.isPassed(o.ID) && ms.after(skills, o.Skills)
 		})
 	}
 	var ls []lessonAt
 	for _, l := range m.Lessons {
-		if ms.authorOrder(l.Skills) && !pr.isPassed(l.ID) && !pr.isRunning(l.ID) && !waits(l.Skills, false) {
+		if ms.authorOrder(l.Skills) && !pr.isPassed(l.ID) && !pr.isRunning(l.ID) && !waits(l.Skills) {
 			ls = append(ls, lessonAt{i, l.ID, l.Skills})
 		}
 	}
 	if l, ok := pr.firstLesson(ls); ok {
 		return Choice{Kind: ChoiceLesson, ID: l.id, Reason: ReasonAuthorOrder}, true
 	}
-
-	order := graphOrder(m.Graph.Skills)
-	rank := func(skills []string) int {
-		return slices.IndexFunc(order, func(s learnermodel.Skill) bool { return slices.Contains(skills, s.ID) })
-	}
-	type rubricTask struct {
-		cd   candidate
-		rank int
-	}
-	var ts []rubricTask
-	for _, c := range m.Pool {
-		rubric := ms.rubricOf(c.Task)
-		if len(rubric) == 0 || inLessons(m.Lessons, c.Task.ID) || pr.isDone(c.Task.ID) || waits(rubric, true) || !pr.verdictsOpen(ms, c.Task) {
-			continue
-		}
-		if cd, ok := pr.pause(&c.Task, second, false); ok {
-			ts = append(ts, rubricTask{cd, rank(rubric)})
-		}
-	}
-	if len(ts) == 0 {
-		return Choice{}, false
-	}
-	t := slices.MinFunc(ts, func(a, b rubricTask) int {
-		return cmp.Or(bySolution(a.cd, b.cd), cmp.Compare(a.rank, b.rank), strings.Compare(a.cd.id, b.cd.id))
-	})
-	return Choice{Kind: ChoiceTask, ID: t.cd.id, Reason: ReasonAuthorOrder}, true
+	return Choice{}, false
 }
 
 // lessonsOn splits the lessons of the module at place i that teach a skill into those not passed
@@ -349,63 +289,17 @@ func (pr prepared) mapLessonAgain(i int, skill string, second bool) (Choice, boo
 	return Choice{Kind: ChoiceLesson, ID: pr.passedLongestAgo(passed).id, Reason: ReasonSkillChosen}, true
 }
 
-// verdictsOpen tells whether every primary skill with a verdict of a task is open: otherwise its
-// evidence would open a closed skill past its prerequisites, as for a candidate.
-func (pr prepared) verdictsOpen(ms moduleSkills, t learnermodel.Task) bool {
-	return !slices.ContainsFunc(primaries(t), func(s string) bool { return ms.verdict(s) && !pr.isOpen(s) })
-}
-
-// mapAuthor is the skill chosen on the map with a rubric or none, in the module at place i, with
-// the code REASON_CODE_SKILL_CHOSEN: a lesson not passed that teaches it, without waiting for those
-// it comes after, since the learner chose the skill; else a task with a rubric on it outside the
-// lessons with no "Done"; else the lesson of it whose latest run "passed" ended longest ago, by a
-// new run; else the task with a rubric on it of the pool whose latest "Done" closed longest ago,
-// one never done first, by a new attempt. A lesson with an open run is branch 1's.
-func (pr prepared) mapAuthor(i int, skill string, second bool) (Choice, bool) {
-	m := pr.in.Modules[i]
+// mapAuthor is the skill chosen on the map without a verdict, in the module at place i, with the
+// code REASON_CODE_SKILL_CHOSEN: a lesson not passed that teaches it, without waiting for those it
+// comes after, since the learner chose the skill; else the lesson of it whose latest run "passed"
+// ended longest ago, by a new run. A lesson with an open run is branch 1's.
+func (pr prepared) mapAuthor(i int, skill string) (Choice, bool) {
 	fresh, passed := pr.lessonsOn(i, skill)
-	lesson := func(id string) (Choice, bool) {
-		return Choice{Kind: ChoiceLesson, ID: id, Reason: ReasonSkillChosen}, true
-	}
 	if l, ok := pr.firstLesson(fresh); ok {
-		return lesson(l.id)
-	}
-
-	type rubricTask struct {
-		cd     candidate
-		done   bool
-		doneAt int64
-	}
-	var outside, all []rubricTask
-	for _, c := range m.Pool {
-		if !slices.Contains(pr.mods[i].rubricOf(c.Task), skill) {
-			continue
-		}
-		cd, ok := pr.pause(&c.Task, second, true)
-		if !ok {
-			continue
-		}
-		at, done := pr.lastDone(c.Task.ID)
-		t := rubricTask{cd, done, at}
-		all = append(all, t)
-		if !done && !inLessons(m.Lessons, c.Task.ID) {
-			outside = append(outside, t)
-		}
-	}
-	task := func(ts []rubricTask) Choice {
-		t := slices.MinFunc(ts, func(a, b rubricTask) int {
-			return cmp.Or(bySolution(a.cd, b.cd), falseFirst(a.done, b.done), cmp.Compare(a.doneAt, b.doneAt), strings.Compare(a.cd.id, b.cd.id))
-		})
-		return Choice{Kind: ChoiceTask, ID: t.cd.id, Reason: ReasonSkillChosen}
-	}
-	if len(outside) > 0 {
-		return task(outside), true
+		return Choice{Kind: ChoiceLesson, ID: l.id, Reason: ReasonSkillChosen}, true
 	}
 	if len(passed) > 0 {
-		return lesson(pr.passedLongestAgo(passed).id)
-	}
-	if len(all) > 0 {
-		return task(all), true
+		return Choice{Kind: ChoiceLesson, ID: pr.passedLongestAgo(passed).id, Reason: ReasonSkillChosen}, true
 	}
 	return Choice{}, false
 }

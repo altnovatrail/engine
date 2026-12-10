@@ -17,8 +17,8 @@ import (
 // release of modules, read by the learner model's real Read, as the golden vectors of the choice:
 // testdata/preview/preview.txt, which ENGINE_UPDATE=1 writes. The packages are of a version of the
 // module format before areas, so the test gives each skill the fallback area of its module's
-// subject — numbers for maths, language for writing — and, as an author would, combinatorics-
-// enumeration and pigeonhole-basic of olympiad maths the area logic.
+// subject — numbers for maths, creativity for drawing — and, as an author would,
+// combinatorics-enumeration and pigeonhole-basic of olympiad maths the area logic.
 
 // releaseAreas gives the modules of the input the areas of their skills.
 func releaseAreas(in Input) Input {
@@ -29,8 +29,8 @@ func releaseAreas(in Input) Input {
 			in.Modules[i].Areas = areas(m, "numbers", map[string]string{oEnum: "logic", oPigeon: "logic"})
 		case releaseGrade3:
 			in.Modules[i].Areas = areas(m, "numbers", nil)
-		case releaseEssays:
-			in.Modules[i].Areas = areas(m, "language", nil)
+		case drawingModule:
+			in.Modules[i].Areas = areas(m, "creativity", nil)
 		}
 	}
 	return in
@@ -69,8 +69,8 @@ var previewScenarios = []previewScenario{
 	// lesson of the author's order, or of no module connected.
 	{"nothing-the-area-mastered", "numbers", grade3AllMastered},
 	{"nothing-within-reach", "logic", olympiadLadder},
-	{"nothing-by-the-author-order", "language", func(rel map[string]release) golden {
-		return golden{modules: []Module{rel[releaseEssays].forAge("under_13")}}
+	{"nothing-by-the-author-order", "creativity", func(rel map[string]release) golden {
+		return golden{modules: []Module{rel[drawingModule].forAge("under_13")}}
 	}},
 	{"nothing-the-area-not-connected", "space", olympiadQueue},
 }
@@ -102,7 +102,7 @@ func previewVector(t *testing.T, s previewScenario, in Input) string {
 
 // TestGoldenPreview holds the preview of every scenario to its vector in testdata/preview.
 func TestGoldenPreview(t *testing.T) {
-	rel := readRelease(t)
+	rel := goldenRelease(t)
 	var b strings.Builder
 	for _, s := range previewScenarios {
 		in := releaseAreas(s.input(rel).input(t))
@@ -129,7 +129,7 @@ func TestGoldenPreview(t *testing.T) {
 // beside the input: the modules' turn is the choice with no goal. The vectors of the goal, which
 // have a goal of their own, are left out.
 func TestGoldenChooseWithGoal(t *testing.T) {
-	rel := readRelease(t)
+	rel := goldenRelease(t)
 	for _, set := range goldenSets {
 		for _, s := range set.scenarios {
 			in := s.input(rel).input(t)
@@ -318,7 +318,7 @@ var goalScenarios = []scenario{
 //     toward the goal in the second pass: with a goal, the area has nothing within reach.
 func TestPreviewProperties(t *testing.T) {
 	rel := readRelease(t)
-	rng := rand.New(rand.NewPCG(33, 2026))
+	rng := rand.New(rand.NewPCG(35, 2026))
 	counts := map[int]int{}
 	for k := range propertyInputs {
 		in := releaseAreas(randomInput(t, rng, rel))
@@ -388,7 +388,7 @@ func TestPreviewProperties(t *testing.T) {
 
 // randomGoal draws no goal or an area: one of the release's skills, or one none of them has.
 func randomGoal(rng *rand.Rand) string {
-	return []string{"", "numbers", "logic", "language", "space"}[rng.IntN(5)]
+	return []string{"", "numbers", "logic", "space"}[rng.IntN(4)]
 }
 
 // PreviewGoal refuses what Choose refuses, and what the goal's checks refuse, before it reads a list.
@@ -429,8 +429,8 @@ var leftScenarios = []previewScenario{
 		return g
 	}},
 	{"left-out-of-reach", "logic", olympiadLadder},
-	{"left-by-the-author-order", "language", func(rel map[string]release) golden {
-		return golden{modules: []Module{rel[releaseEssays].forAge("under_13")}}
+	{"left-by-the-author-order", "creativity", func(rel map[string]release) golden {
+		return golden{modules: []Module{rel[drawingModule].forAge("under_13")}}
 	}},
 	{"none-left-the-area-mastered", "numbers", grade3AllMastered},
 	{"none-left-no-task", "logic", func(rel map[string]release) golden {
@@ -447,7 +447,7 @@ var leftScenarios = []previewScenario{
 // TestGoldenAreaLeft holds AreaLeft of every scenario, beside its preview, to its vector in
 // testdata/preview/left.txt.
 func TestGoldenAreaLeft(t *testing.T) {
-	rel := readRelease(t)
+	rel := goldenRelease(t)
 	var b strings.Builder
 	for _, s := range leftScenarios {
 		in := releaseAreas(s.input(rel).input(t))

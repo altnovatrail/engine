@@ -16,12 +16,11 @@ type Input struct {
 	Readout learnermodel.Readout
 	Modules []Module // the modules of the engine: connected, and suited to the learner
 	// The full ID of the skill the learner chose on the skill map; empty in "My subjects".
-	MapSkill   string
-	Runs       []Run        // the lesson runs of the profile in the modules of the engine
-	RubricDone []RubricDone // the attempts of tasks with a rubric closed by "Done"
-	Last       Last         // the last closed attempt of the profile, when HasLast
-	HasLast    bool
-	Summary    Summary // what was handed out before
+	MapSkill string
+	Runs     []Run // the lesson runs of the profile in the modules of the engine
+	Last     Last  // the last closed attempt of the profile, when HasLast
+	HasLast  bool
+	Summary  Summary // what was handed out before
 	// The goal for the tutor of the profile: one area, by its code in the closed list of the module
 	// format; empty — no goal. The rule of the goal reads it, with Module.Areas, in a choice across
 	// the modules — MapSkill empty —, in PreviewGoal and in AreaLeft. The engine does not know the
@@ -78,13 +77,6 @@ type Run struct {
 	EndedAt int64  // zero while it is open
 }
 
-// RubricDone is an attempt of a task with a rubric that "Done" closed, and when. The attempts of
-// one task repeat by right: a task with a rubric is given again by a new attempt.
-type RubricDone struct {
-	Task string
-	At   int64
-}
-
 // Last is the last closed attempt of the profile.
 type Last struct {
 	Task     string        // the full ID of its task, whose beginning is its module
@@ -124,7 +116,7 @@ type Summary struct {
 // not right — and at more than half of them the first attempt gave each item where the skill is
 // primary the first verdict "correct". api counts it; the engine counts such a skill, when it has a
 // verdict, as a prerequisite of its module as it counts a mastered one, and gives it on as any
-// skill not mastered. It counts nothing for a skill with a rubric or none, nor for an anchor skill.
+// skill not mastered. It counts nothing for a skill without a verdict, nor for an anchor skill.
 type SkillIssue struct {
 	Skill       string
 	LastIssued  int64
@@ -141,9 +133,7 @@ type ModuleChoices struct {
 	Choices int64
 }
 
-// TaskSolution is when the solution of a task with a key last went to the learner's device. A task
-// with a rubric is not here: its solution, open after "Done", does not count, and the engine reads
-// such a task by RubricDone.
+// TaskSolution is when the solution of a task with a key last went to the learner's device.
 type TaskSolution struct {
 	Task           string
 	SolutionSentAt int64
@@ -180,7 +170,7 @@ const (
 	ReasonRepetition    ReasonCode = 4 // the review date of a mastered skill has come
 	ReasonProbe         ReasonCode = 5 // a skill put aside comes back as a check
 	ReasonSkillChosen   ReasonCode = 6 // the skill the learner chose, on the map or for a module
-	ReasonAuthorOrder   ReasonCode = 7 // a skill with a rubric or without assessment, by the graph
+	ReasonAuthorOrder   ReasonCode = 7 // a skill without assessment, by the graph
 	ReasonOpenRun       ReasonCode = 8 // the lesson of a run that is open
 	ReasonRotation      ReasonCode = 9 // a skill given before comes round again, outside the queue
 	// A lesson the learner chose from its module's lessons: Choose never gives it, api records it for

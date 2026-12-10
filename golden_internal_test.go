@@ -12,9 +12,10 @@ import (
 	learnermodel "github.com/altnovatrail/learner-model"
 )
 
-// The golden vectors of the choice: inputs on the graphs of the three modules of the first slice,
-// from the packages of the release of modules, read by the learner model's real Read; and the
-// choice with its code, and the bits of the P the engine computed of a task it gives. The files in
+// The golden vectors of the choice: inputs on the graphs of the two modules of the first slice,
+// from the packages of the release of modules, and of the module of drawing of the examples — no
+// package of the release has a skill without a verdict —, read by the learner model's real Read;
+// and the choice with its code, and the bits of the P the engine computed of a task it gives. The files in
 // testdata/choose are the same on every target, and change only with a version of engine or
 // learner-model; ENGINE_UPDATE=1 writes them.
 //
@@ -135,7 +136,7 @@ var goldenSets = []struct {
 }{
 	{"olympiad", olympiadScenarios},
 	{"grade-3", grade3Scenarios},
-	{"essays", essayScenarios},
+	{"drawing", drawingScenarios},
 	{"modules", moduleScenarios},
 	{"goal", goalScenarios},
 }
@@ -260,12 +261,11 @@ func grade3Mastered(rel map[string]release) golden {
 			issued(goldenTime-day+60, gComparing))}}}
 }
 
-// Short essays, by the author's order: a step for each lesson in turn, then the bottom of the
-// ladder — with no evidence in the module, its one skill with a verdict, handed out by its lesson,
-// is out of reach at the level the model starts from; and a child, who gets no
-// writing-about-a-day.
-var essayScenarios = func() []scenario {
-	order := []string{"first-sentences", "reading-model-essays", "paragraphs", "endings", "improving-an-essay", "writing-about-a-day"}
+// Drawing, by the author's order: a step for each lesson in turn, then the bottom of the ladder —
+// with no evidence in the module, its one skill with a verdict, handed out by its lesson, is out of
+// reach at the level the model starts from; and a child, who gets no views-of-a-day.
+var drawingScenarios = func() []scenario {
+	order := []string{"first-lines", "looking-at-pictures", "shading", "perspective", "portraits", "views-of-a-day"}
 	var out []scenario
 	for k := range len(order) + 1 {
 		for _, age := range []string{"adult", "under_13"} {
@@ -278,10 +278,10 @@ var essayScenarios = func() []scenario {
 			}
 			name := fmt.Sprintf("%s-step-%d", age, k+1)
 			out = append(out, scenario{name, branch, func(rel map[string]release) golden {
-				m := rel[releaseEssays].forAge(age)
+				m := rel[drawingModule].forAge(age)
 				g := golden{modules: []Module{m}}
 				for _, n := range order[:k] {
-					if slices.ContainsFunc(m.Lessons, func(l Lesson) bool { return l.ID == lid(releaseEssays, n) }) {
+					if slices.ContainsFunc(m.Lessons, func(l Lesson) bool { return l.ID == lid(drawingModule, n) }) {
 						l := lessonNamed(m, n)
 						// The lesson is handed out an hour before its run ends, on a day of its own.
 						ended := goldenTime - int64(10-len(g.in.Runs))*day
@@ -296,6 +296,16 @@ var essayScenarios = func() []scenario {
 	}
 	return out
 }()
+
+// goldenRelease is the release beside the module of drawing of the examples, which suits adults
+// and children but for its lesson views-of-a-day, an adult's.
+func goldenRelease(t *testing.T) map[string]release {
+	t.Helper()
+	rel := readRelease(t)
+	rel[drawingModule] = release{module: drawing(t, true), ages: []string{"adult", "under_13"}, taskAge: map[string][]string{},
+		lessAge: map[string][]string{lid(drawingModule, "views-of-a-day"): {"adult"}}}
+	return rel
+}
 
 // Both maths at once, and the AI closed. The first turn is school maths', by its ID, with no skill
 // within reach yet.
@@ -358,7 +368,7 @@ func vector(t *testing.T, s scenario, in Input) string {
 
 // TestGoldenChoose holds the choice of every scenario to its vector in testdata/choose.
 func TestGoldenChoose(t *testing.T) {
-	rel := readRelease(t)
+	rel := goldenRelease(t)
 	for _, set := range goldenSets {
 		t.Run(set.file, func(t *testing.T) {
 			var b strings.Builder
@@ -390,7 +400,7 @@ func TestGoldenChoose(t *testing.T) {
 // requires a scenario of every branch: so every branch gives its code, and the rule gives each of
 // the codes Choose gives, REASON_CODE_ROTATION at its three places.
 func TestGoldenCodes(t *testing.T) {
-	rel := readRelease(t)
+	rel := goldenRelease(t)
 	seen := map[string]bool{}
 	codes := map[ReasonCode]bool{}
 	for _, set := range goldenSets {

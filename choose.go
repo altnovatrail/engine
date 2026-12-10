@@ -51,16 +51,14 @@ type prepared struct {
 	mods      []moduleSkills // what the lessons read of each module's graph, by place
 	// The lessons with a run that ended "passed", and those with an open run, sorted.
 	passed, running []string
-	// The skills a run that ended "passed" names, and those primary in a task of an attempt closed
-	// by "Done", sorted: a prerequisite with a rubric or none is counted by them.
-	passedSkills, doneSkills []string
+	// The skills a run that ended "passed" names, sorted: a prerequisite without a verdict is
+	// counted by them.
+	passedSkills []string
 	// The skills whose tasks are passed, by the summary, sorted: a prerequisite with a verdict is
 	// counted by them as by "mastered".
 	tasksPassed []string
-	// The skills handed out before, by the summary, sorted; and the latest "Done" of each task with a
-	// rubric, by task, sorted.
+	// The skills handed out before, by the summary, sorted.
 	issued []string
-	done   []RubricDone
 }
 
 // ready puts what the rule reads beside the input: the P of the candidates, the tasks of the pools
@@ -94,29 +92,6 @@ func readyBy(in Input, p [][]learnermodel.TaskReadout, tasks []at) prepared {
 			pr.running = append(pr.running, r.Lesson)
 		}
 	}
-	// The task of an attempt closed by "Done" is read by its description in a pool or a lesson of
-	// the modules of the engine: one found in neither counts for nothing.
-	for _, d := range sortedBy(in.RubricDone, func(d RubricDone) string { return d.Task }) {
-		if k := len(pr.done) - 1; k >= 0 && pr.done[k].Task == d.Task {
-			pr.done[k].At = max(pr.done[k].At, d.At)
-		} else {
-			pr.done = append(pr.done, d)
-		}
-	}
-	for i, m := range in.Modules {
-		for _, t := range pr.pools[i] {
-			if pr.isDone(t.c.Task.ID) {
-				pr.doneSkills = append(pr.doneSkills, t.primaries...)
-			}
-		}
-		for _, l := range m.Lessons {
-			for _, t := range l.Tasks {
-				if pr.isDone(t.ID) {
-					pr.doneSkills = append(pr.doneSkills, primaries(t)...)
-				}
-			}
-		}
-	}
 	for _, s := range in.Summary.Skills {
 		if s.Issued {
 			pr.issued = append(pr.issued, s.Skill)
@@ -125,7 +100,7 @@ func readyBy(in Input, p [][]learnermodel.TaskReadout, tasks []at) prepared {
 			pr.tasksPassed = append(pr.tasksPassed, s.Skill)
 		}
 	}
-	for _, s := range []*[]string{&pr.passed, &pr.running, &pr.passedSkills, &pr.doneSkills, &pr.issued, &pr.tasksPassed} {
+	for _, s := range []*[]string{&pr.passed, &pr.running, &pr.passedSkills, &pr.issued, &pr.tasksPassed} {
 		*s = slices.Compact(sortedCopy(*s))
 	}
 	pr.open = pr.openSkills()

@@ -339,17 +339,15 @@ func TestMapSkill(t *testing.T) {
 }
 
 // The skill chosen on the map takes its tasks whose other primary skill is closed, and in the
-// second pass even the task of the last closed attempt, after all the others; one with a rubric
-// gets its task.
+// second pass even the task of the last closed attempt, after all the others.
 func TestMapSkillTasks(t *testing.T) {
 	module := "example/map"
 	band := learnermodel.BandRef{Place: 1, ID: "b"}
-	a, b, essay := sid(module, "a"), sid(module, "b"), sid(module, "essay")
+	a, b := sid(module, "a"), sid(module, "b")
 	m := exampleModule(t, module, []learnermodel.Band{{Place: 1, ID: "b"}}, []learnermodel.Skill{
 		{ID: a, Assessability: learnermodel.AssessabilityVerdict, Tier: 1},
 		{ID: b, Assessability: learnermodel.AssessabilityVerdict, Prerequisites: []string{a}, Tier: 2},
-		{ID: essay, Assessability: learnermodel.AssessabilityRubric, Tier: 1},
-	}, []learnermodel.Task{exampleTask(module, "ab", band, 1, a, b), exampleTask(module, "a-1", band, 3, a), exampleTask(module, "essay-1", band, 1, essay)})
+	}, []learnermodel.Task{exampleTask(module, "ab", band, 1, a, b), exampleTask(module, "a-1", band, 3, a)})
 	w := newMany(t, m)
 	w.probabilities([]px{{"ab", 0.78}, {"a-1", 0.9}})
 	w.want(tid(module, "a-1"), ReasonNewSkill) // ab is no candidate of a: b is closed
@@ -364,9 +362,6 @@ func TestMapSkillTasks(t *testing.T) {
 	w.want(tid(module, "ab"), ReasonSkillChosen) // a-1, the last, comes after it though sent earlier
 	w.in.Modules[0].Pool, w.p[0] = w.in.Modules[0].Pool[1:], w.p[0][1:]
 	w.want(tid(module, "a-1"), ReasonSkillChosen)
-
-	w.in.MapSkill = essay
-	w.want(tid(module, "essay-1"), ReasonSkillChosen)
 }
 
 func TestComponents(t *testing.T) {

@@ -88,13 +88,13 @@ func somethingToGive(t *testing.T, in Input) string {
 				continue
 			}
 			for _, t := range pr.pools[i] {
-				if _, ok := candidateOf(t, in.MapSkill, nil); ok || slices.Contains(pr.mods[i].rubricOf(t.c.Task), in.MapSkill) {
+				if _, ok := candidateOf(t, in.MapSkill, nil); ok {
 					return "task " + t.c.Task.ID + " is on the skill chosen on the map"
 				}
 			}
 			// A lesson on it with no open run: of a skill with a verdict, one whose skills all have a
 			// verdict and that is not passed — with no task on the skill, any band suits —; of one with
-			// a rubric or none, any.
+			// none, any.
 			verdict := pr.mods[i].verdict(in.MapSkill)
 			for _, l := range m.Lessons {
 				if slices.Contains(l.Skills, in.MapSkill) && !pr.isRunning(l.ID) &&
@@ -111,7 +111,7 @@ func somethingToGive(t *testing.T, in Input) string {
 				return "skill " + v.id + " is open with a candidate"
 			}
 		}
-		if c, ok := pr.authorOrder(i, true); ok {
+		if c, ok := pr.authorOrder(i); ok {
 			return "the author's order gives " + c.ID
 		}
 	}
@@ -119,13 +119,13 @@ func somethingToGive(t *testing.T, in Input) string {
 }
 
 // randomInput draws an input over one to three modules of the release, as a learner of grade 3
-// under 13 gets them: a state of the learner model, a summary, runs, attempts closed by "Done", a
-// last attempt, and now and then a skill chosen on the map.
+// under 13 gets them: a state of the learner model, a summary, runs, a last attempt, and now and
+// then a skill chosen on the map.
 func randomInput(t *testing.T, rng *rand.Rand, rel map[string]release) Input {
 	t.Helper()
-	ids := []string{releaseOlympiad, releaseGrade3, releaseEssays}
+	ids := []string{releaseOlympiad, releaseGrade3}
 	rng.Shuffle(len(ids), func(i, j int) { ids[i], ids[j] = ids[j], ids[i] })
-	ids = ids[:1+rng.IntN(3)]
+	ids = ids[:1+rng.IntN(len(ids))]
 	g := golden{grade: learnerGrade3}
 	days := func(n int) int64 { return goldenTime - int64(rng.IntN(n*86_400)) }
 	var tasks []string
@@ -181,12 +181,6 @@ func randomInput(t *testing.T, rng *rand.Rand, rel map[string]release) Input {
 			l := m.Lessons[rng.IntN(len(m.Lessons))]
 			g.in.Runs = append(g.in.Runs, Run{Lesson: l.ID, Skills: l.Skills})
 		}
-		ms := newModuleSkills(m.Graph)
-		for _, c := range m.Pool {
-			if len(ms.rubricOf(c.Task)) > 0 && rng.IntN(2) == 0 {
-				g.in.RubricDone = append(g.in.RubricDone, RubricDone{Task: c.Task.ID, At: days(20)})
-			}
-		}
 	}
 	for _, task := range tasks {
 		if rng.IntN(3) == 0 {
@@ -225,7 +219,7 @@ func shuffledInput(rng *rand.Rand, in Input) Input {
 			m.Lessons[j].Skills = shuffled(rng, m.Lessons[j].Skills)
 		}
 	}
-	in.Runs, in.RubricDone = shuffled(rng, in.Runs), shuffled(rng, in.RubricDone)
+	in.Runs = shuffled(rng, in.Runs)
 	for i := range in.Runs {
 		in.Runs[i].Skills = shuffled(rng, in.Runs[i].Skills)
 	}
@@ -357,7 +351,7 @@ func towardTheArea(t *testing.T, in Input, c Choice) string {
 //   - the same input gives the same answer, in any order of its lists and of the modules' areas, and
 //     leaves the input as it was;
 //   - the answer does not change with the count of the choices across the modules, the skill chosen
-//     on the map, the summary, the lesson runs, the attempts closed by "Done" and the last attempt;
+//     on the map, the summary, the lesson runs and the last attempt;
 //   - with no area left, the preview is empty; an empty preview may still have the area left.
 func TestAreaLeftProperties(t *testing.T) {
 	rel := readRelease(t)
@@ -383,7 +377,7 @@ func TestAreaLeftProperties(t *testing.T) {
 			t.Fatalf("input %d: %v, and %v (%v) in another order", k, left, other, err)
 		}
 		bare := in
-		bare.Summary, bare.Runs, bare.RubricDone, bare.Last, bare.HasLast, bare.MapSkill = Summary{AcrossChoices: int64(rng.IntN(1000))}, nil, nil, Last{}, false, ""
+		bare.Summary, bare.Runs, bare.Last, bare.HasLast, bare.MapSkill = Summary{AcrossChoices: int64(rng.IntN(1000))}, nil, Last{}, false, ""
 		if other, err := AreaLeft(bare); err != nil || other != left {
 			t.Fatalf("input %d: %v, and %v (%v) with no summary, runs, attempts or skill from the map", k, left, other, err)
 		}

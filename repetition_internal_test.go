@@ -206,7 +206,7 @@ func TestRepetitionCorridorAndAwaits(t *testing.T) {
 	v, r := sid(module, "v"), sid(module, "r")
 	m := exampleModule(t, module, []learnermodel.Band{{Place: 1, ID: "b"}}, []learnermodel.Skill{
 		{ID: v, Assessability: learnermodel.AssessabilityVerdict, Tier: 1},
-		{ID: r, Assessability: learnermodel.AssessabilityRubric, Tier: 1},
+		{ID: r, Assessability: learnermodel.AssessabilityNone, Tier: 1},
 	}, []learnermodel.Task{exampleTask(module, "v-1", band, 1, v)})
 	m.Lessons = []Lesson{{ID: lid(module, "vr"), Skills: []string{v, r}}}
 	w = newMany(t, m)
