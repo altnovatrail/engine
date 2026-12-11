@@ -81,6 +81,7 @@ type Run struct {
 type Last struct {
 	Task     string        // the full ID of its task, whose beginning is its module
 	Left     bool          // whether it was closed as left: its outcome is "left"
+	UsedUp   bool          // whether its answers were used up: a task with answer options failed twice
 	Lesson   string        // the full ID of the lesson, when InLesson
 	InLesson bool          // whether the attempt is a segment of a run of that lesson
 	Results  []SkillResult // the result on each of its primary skills

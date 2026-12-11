@@ -637,6 +637,29 @@ func TestPausedSince(t *testing.T) {
 	}
 }
 
+// The task of the last closed attempt whose answers were used up is no candidate for the next
+// choice, a template too, in either pass: given at once, its options could be tapped in turn. The
+// last attempt of another task, or one not used up, leaves it a candidate.
+func TestLastUsedUpNotNext(t *testing.T) {
+	w := newWorld(t, grade3(t))
+	tt := sid(grade3Math, "times-tables")
+	w.probabilities([]px{{"times-tables-d1", 0.9}, {"times-tables-d3", 0.78}, {"times-tables-d5", 0.6}})
+	w.in.Last, w.in.HasLast = Last{Task: grade3Math + "/task/times-tables-d3", UsedUp: true}, true
+	for _, second := range []bool{false, true} {
+		if got := candidateIDs(w.view(tt, second).candidates); !slices.Equal(got, []string{"times-tables-d1", "times-tables-d5"}) {
+			t.Errorf("second pass %v: candidates %v, want [times-tables-d1 times-tables-d5]", second, got)
+		}
+	}
+	w.in.Last.UsedUp = false
+	if got := candidateIDs(w.view(tt, false).candidates); !slices.Equal(got, []string{"times-tables-d3", "times-tables-d1", "times-tables-d5"}) {
+		t.Errorf("a last attempt not used up: candidates %v, want [times-tables-d3 times-tables-d1 times-tables-d5]", got)
+	}
+	w.in.Last = Last{Task: grade3Math + "/task/times-tables-d1", UsedUp: true}
+	if got := candidateIDs(w.view(tt, false).candidates); !slices.Equal(got, []string{"times-tables-d3", "times-tables-d5"}) {
+		t.Errorf("another task used up: candidates %v, want [times-tables-d3 times-tables-d5]", got)
+	}
+}
+
 // The task of the last closed attempt whose solution went to the device is no candidate for the
 // next choice, however long ago the solution went: past the pause of 24 hours it would otherwise
 // come back as the next task when the skill has no other one.
