@@ -16,11 +16,12 @@ import (
 	learnermodel "github.com/altnovatrail/learner-model"
 )
 
-// The packages of the first slice, from the release v0.1.0 of altnovatrail/modules, and the
-// package of olympiad-math 0.1.1, from its release v0.1.1, which release-verify accepted: they
-// stand in testdata/modules as the releases have them, and a chain of digests holds them from then
-// on. The index is the module index of the release v0.1.4: it names both versions of
-// olympiad-math, and the same 0.1.0 of each module as the index of v0.1.0. Its digest is pinned
+// The packages of olympiad-math and grade-3-math 0.1.0, from the release v0.1.0 of
+// altnovatrail/modules, and the package of olympiad-math 0.1.1, from its release v0.1.1, which
+// release-verify accepted: they stand in testdata/modules as the releases have them, and a chain of
+// digests holds them from then on. The index is the module index of the release v0.1.4: it names
+// both versions of olympiad-math, and the same 0.1.0 of each module as the index of v0.1.0, a third
+// module among them, whose package testdata does not hold. Its digest is pinned
 // here; the index names each package's digest, which is the SHA-256 of its inventory.json; and the
 // inventory names the SHA-256 of server.json. Reading a package checks every link.
 //
@@ -32,11 +33,10 @@ import (
 
 const moduleIndexDigest = "a244c0ba2832ba6360f45bc74d293572b84b491fc823c7b01bdf6004ff9edb2a"
 
-// The three modules of the first slice, by full ID.
+// The two modules of the release, by full ID.
 const (
 	releaseOlympiad = "novatrail/olympiad-math"
 	releaseGrade3   = "novatrail/grade-3-math"
-	releaseEssays   = "novatrail/english-essays"
 )
 
 // The versions of the packages: the first slice's, and olympiad-math's large pool.
@@ -117,11 +117,11 @@ type answerSlot struct {
 // time, and every test that reads a package gets the same.
 var packagesRead = map[string]release{}
 
-// readRelease reads the three packages of the first slice, by module ID.
+// readRelease reads the two packages of 0.1.0, by module ID.
 func readRelease(tb testing.TB) map[string]release {
 	tb.Helper()
 	out := map[string]release{}
-	for _, id := range []string{releaseOlympiad, releaseGrade3, releaseEssays} {
+	for _, id := range []string{releaseOlympiad, releaseGrade3} {
 		out[id] = readPackage(tb, id, versionFirst)
 	}
 	return out
@@ -233,8 +233,7 @@ func sortedKeys[V any](m map[string]V) []string {
 
 // translate reads a server part into the engine's types: full IDs, an entry's module, its kind
 // and its local ID joined by /; tiers from skill_tiers; bands by place from the manifest; a slot's
-// kind of check, and a choice's number of options; a check by a rubric gives no slot with a
-// verdict.
+// kind of check, and a choice's number of options.
 func translate(tb testing.TB, server []byte) release {
 	tb.Helper()
 	var s serverPart
@@ -266,7 +265,7 @@ func translate(tb testing.TB, server []byte) release {
 	for _, id := range sortedKeys(s.SkillGraph.Skills) {
 		sk := s.SkillGraph.Skills[id]
 		a := map[string]learnermodel.Assessability{
-			"verdict": learnermodel.AssessabilityVerdict, "rubric": learnermodel.AssessabilityRubric, "none": learnermodel.AssessabilityNone,
+			"verdict": learnermodel.AssessabilityVerdict, "none": learnermodel.AssessabilityNone,
 		}[sk.Assessability]
 		if a == learnermodel.AssessabilityUnspecified {
 			tb.Fatalf("%s: skill %s has the assessability %q", module, id, sk.Assessability)
@@ -295,7 +294,7 @@ func translate(tb testing.TB, server []byte) release {
 			}
 			var caught []string
 			for _, sl := range slices.Concat(it.AnswerSlots, it.Line) {
-				if sl.Check == nil || sl.Check.Kind == "rubric" {
+				if sl.Check == nil {
 					continue
 				}
 				kind := map[string]learnermodel.CheckKind{
@@ -390,8 +389,6 @@ func TestReleasePackages(t *testing.T) {
 	}{
 		{releaseOlympiad, []string{"combinatorics-enumeration:1", "counting-gaps:1", "pigeonhole-basic:2"}, 3, 27, 9},
 		{releaseGrade3, []string{"times-tables:1", "division-with-remainder:2", "fractions-of-a-whole:2", "comparing-fractions:3"}, 1, 12, 4},
-		{releaseEssays, []string{"choosing-a-first-sentence:1", "reading-model-essays:1", "writing-a-first-sentence:2", "paragraphs:3",
-			"endings:4", "improving-an-essay:4"}, 2, 8, 6},
 	} {
 		m := rel[tc.module].module
 		if got := skillIDs(m); !slices.Equal(got, tc.skills) {
@@ -405,9 +402,6 @@ func TestReleasePackages(t *testing.T) {
 	i := slices.IndexFunc(grade.Graph.Skills, func(s learnermodel.Skill) bool { return s.ID == sid(releaseGrade3, "fractions-of-a-whole") })
 	if !slices.Contains(grade.Graph.Skills[i].Teaches, fractionsAnchor) {
 		t.Errorf("fractions-of-a-whole teaches %v, want %s among them", grade.Graph.Skills[i].Teaches, fractionsAnchor)
-	}
-	if child := rel[releaseEssays].forAge("under_13"); len(child.Lessons) != 5 || len(child.Pool) != 7 {
-		t.Errorf("a child gets %d lessons and %d tasks of essays, want 5 and 7", len(child.Lessons), len(child.Pool))
 	}
 	// A task or a lesson with no age categories of its own takes the module's: school maths for
 	// grade 3 is under_13 alone.

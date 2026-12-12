@@ -1,0 +1,8 @@
+adult-step-1 branch=6a lesson example/drawing/lesson/first-lines REASON_CODE_AUTHOR_ORDER
+adult-step-2 branch=6a lesson example/drawing/lesson/looking-at-pictures REASON_CODE_AUTHOR_ORDER
+adult-step-3 branch=6a lesson example/drawing/lesson/shading REASON_CODE_AUTHOR_ORDER
+adult-step-4 branch=6a lesson example/drawing/lesson/perspective REASON_CODE_AUTHOR_ORDER
+adult-step-5 branch=6a lesson example/drawing/lesson/portraits REASON_CODE_AUTHOR_ORDER
+adult-step-6 branch=6a lesson example/drawing/lesson/views-of-a-day REASON_CODE_AUTHOR_ORDER
+under_13-step-6 branch=9 task example/drawing/task/colour-match-1 REASON_CODE_ROTATION p:choosing-a-colour=3fe2b88ac773284a
+adult-step-7 branch=9 task example/drawing/task/colour-match-1 REASON_CODE_ROTATION p:choosing-a-colour=3fe2b88ac773284a

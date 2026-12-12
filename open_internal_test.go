@@ -58,21 +58,21 @@ func TestTasksPassedOpens(t *testing.T) {
 	w.want("count-1", ReasonQueue)
 }
 
-// Tasks passed count for a prerequisite with a verdict alone: one with a rubric has no first
-// verdict to pass by, and is counted by its lesson passed or its "Done".
-func TestTasksPassedRubric(t *testing.T) {
+// Tasks passed count for a prerequisite with a verdict alone: one with none has no first verdict
+// to pass by, and is counted by its lesson passed.
+func TestTasksPassedNone(t *testing.T) {
 	module := "example/grade-1"
 	band := learnermodel.BandRef{Place: 1, ID: "b"}
-	essay, after := sid(module, "essay"), sid(module, "after-essay")
+	sketch, after := sid(module, "sketch"), sid(module, "after-sketch")
 	m := exampleModule(t, module, []learnermodel.Band{{Place: 1, ID: "b"}}, []learnermodel.Skill{
-		{ID: essay, Assessability: learnermodel.AssessabilityRubric, Tier: 1},
-		{ID: after, Assessability: learnermodel.AssessabilityVerdict, Prerequisites: []string{essay}, Tier: 2},
+		{ID: sketch, Assessability: learnermodel.AssessabilityNone, Tier: 1},
+		{ID: after, Assessability: learnermodel.AssessabilityVerdict, Prerequisites: []string{sketch}, Tier: 2},
 	}, []learnermodel.Task{exampleTask(module, "after-1", band, 1, after)})
-	m.Lessons = []Lesson{{ID: module + "/lesson/essay", Skills: []string{essay}}}
+	m.Lessons = []Lesson{{ID: module + "/lesson/sketch", Skills: []string{sketch}}}
 	w := newWorld(t, m)
-	w.tasksPassed(essay, true)
+	w.tasksPassed(sketch, true)
 	if v := w.view(after, false); v.open {
-		t.Errorf("%s is open by the tasks passed of %s, a skill with a rubric, want it held", after, essay)
+		t.Errorf("%s is open by the tasks passed of %s, a skill with none, want it held", after, sketch)
 	}
 }
 

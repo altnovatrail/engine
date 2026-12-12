@@ -10,13 +10,13 @@ import (
 	learnermodel "github.com/altnovatrail/learner-model"
 )
 
-// Lessons, the author's order and nothing to give, on the examples of the three modules of the
-// first slice and the AI closed, and at their edges. The reading of the learner model and the P of
+// Lessons, the author's order and nothing to give, on the examples of the modules of the first
+// slice, a module of drawing and the AI closed, and at their edges. The reading of the learner model and the P of
 // the candidates are set by hand, as in modules_internal_test.go.
 
 func lid(module, name string) string { return module + "/lesson/" + name }
 
-const englishEssays = "novatrail/english-essays"
+const drawingModule = "example/drawing"
 
 // wantChoice checks the choice, a lesson or a task or nothing.
 func (w *many) wantChoice(want Choice) {
@@ -176,72 +176,62 @@ func TestLessonsOlympiad(t *testing.T) {
 	permuted(t, w)
 }
 
-// essays builds the module of short essays of the first slice: reading model essays, none, and
-// choosing a first sentence, with a verdict, in tier 1; writing one, paragraphs, endings and
-// improving an essay, with a rubric, after them; six lessons, and every task in a lesson. adult
-// says whether the learner is an adult: a child gets neither the lesson writing-about-a-day nor its
-// task.
-func essays(t *testing.T, adult bool) Module {
+// drawing builds a module of drawing: looking at pictures, none, and choosing a colour, with a
+// verdict, in tier 1; drawing lines, shading, perspective and portraits, with none, after them; six
+// lessons, and every task in a lesson. adult says whether the learner is an adult: a child does not
+// get the lesson views-of-a-day.
+func drawing(t *testing.T, adult bool) Module {
 	t.Helper()
 	band := learnermodel.BandRef{Place: 1, ID: "first-steps"}
-	s := func(name string) string { return sid(englishEssays, name) }
+	s := func(name string) string { return sid(drawingModule, name) }
 	tasks := []learnermodel.Task{
-		exampleTask(englishEssays, "best-first-sentence-1", band, 1, s("choosing-a-first-sentence")),
-		exampleTask(englishEssays, "best-first-sentence-2", band, 2, s("choosing-a-first-sentence")),
-		exampleTask(englishEssays, "best-first-sentence-3", band, 3, s("choosing-a-first-sentence")),
-		exampleTask(englishEssays, "talking-umbrella-1", band, 2, s("writing-a-first-sentence")),
-		exampleTask(englishEssays, "weather-shop-1", band, 2, s("paragraphs")),
-		exampleTask(englishEssays, "undiscovered-island-1", band, 3, s("endings")),
-		exampleTask(englishEssays, "dragon-draft-1", band, 3, s("improving-an-essay")),
+		exampleTask(drawingModule, "colour-match-1", band, 1, s("choosing-a-colour")),
+		exampleTask(drawingModule, "colour-match-2", band, 2, s("choosing-a-colour")),
+		exampleTask(drawingModule, "colour-match-3", band, 3, s("choosing-a-colour")),
 	}
-	if adult {
-		tasks = append(tasks, exampleTask(englishEssays, "a-day-you-remember-1", band, 3, s("paragraphs"), s("endings")))
-	}
-	m := exampleModule(t, englishEssays, []learnermodel.Band{{Place: 1, ID: "first-steps"}}, []learnermodel.Skill{
-		{ID: s("reading-model-essays"), Assessability: learnermodel.AssessabilityNone, Tier: 1},
-		{ID: s("choosing-a-first-sentence"), Assessability: learnermodel.AssessabilityVerdict, Tier: 1},
-		{ID: s("writing-a-first-sentence"), Assessability: learnermodel.AssessabilityRubric, Prerequisites: []string{s("choosing-a-first-sentence")}, Tier: 2},
-		{ID: s("paragraphs"), Assessability: learnermodel.AssessabilityRubric, Prerequisites: []string{s("writing-a-first-sentence")}, Tier: 3},
-		{ID: s("endings"), Assessability: learnermodel.AssessabilityRubric, Prerequisites: []string{s("paragraphs")}, Tier: 4},
-		{ID: s("improving-an-essay"), Assessability: learnermodel.AssessabilityRubric, Prerequisites: []string{s("paragraphs")}, Tier: 4},
+	m := exampleModule(t, drawingModule, []learnermodel.Band{{Place: 1, ID: "first-steps"}}, []learnermodel.Skill{
+		{ID: s("looking-at-pictures"), Assessability: learnermodel.AssessabilityNone, Tier: 1},
+		{ID: s("choosing-a-colour"), Assessability: learnermodel.AssessabilityVerdict, Tier: 1},
+		{ID: s("drawing-lines"), Assessability: learnermodel.AssessabilityNone, Prerequisites: []string{s("choosing-a-colour")}, Tier: 2},
+		{ID: s("shading"), Assessability: learnermodel.AssessabilityNone, Prerequisites: []string{s("drawing-lines")}, Tier: 3},
+		{ID: s("perspective"), Assessability: learnermodel.AssessabilityNone, Prerequisites: []string{s("shading")}, Tier: 4},
+		{ID: s("portraits"), Assessability: learnermodel.AssessabilityNone, Prerequisites: []string{s("shading")}, Tier: 4},
 	}, tasks)
 	m.Lessons = []Lesson{
-		lessonOf(m, "first-sentences", "", s("choosing-a-first-sentence"), s("writing-a-first-sentence")),
-		lessonOf(m, "reading-model-essays", "", s("reading-model-essays")),
-		lessonOf(m, "paragraphs", "weather-shop", s("paragraphs")),
-		lessonOf(m, "endings", "undiscovered-island", s("endings")),
-		lessonOf(m, "improving-an-essay", "dragon-draft", s("improving-an-essay")),
+		lessonOf(m, "first-lines", "colour-match", s("choosing-a-colour"), s("drawing-lines")),
+		lessonOf(m, "looking-at-pictures", "", s("looking-at-pictures")),
+		lessonOf(m, "shading", "", s("shading")),
+		lessonOf(m, "perspective", "", s("perspective")),
+		lessonOf(m, "portraits", "", s("portraits")),
 	}
-	m.Lessons[0].Tasks = slices.Concat(lessonOf(m, "", "best-first-sentence", "").Tasks, lessonOf(m, "", "talking-umbrella", "").Tasks)
 	if adult {
-		m.Lessons = append(m.Lessons, lessonOf(m, "writing-about-a-day", "a-day-you-remember", s("endings")))
+		m.Lessons = append(m.Lessons, lessonOf(m, "views-of-a-day", "", s("perspective")))
 	}
 	return m
 }
 
-// Short essays, by the author's order, all by branch 6a. first-sentences and reading-model-essays
-// the graph leaves unordered, both of tier 1: first-sentences first, by ID; then
-// reading-model-essays, of tier 1, before paragraphs, of tier 3; of the three lessons after
-// paragraphs, by ID. choosing-a-first-sentence, with a verdict, comes by first-sentences, not by
-// branch 6, and once handed out goes into the queue, but branch 6a comes before branch 7. A child
-// gets no writing-about-a-day.
-func TestLessonsEssays(t *testing.T) {
+// Drawing, by the author's order, all by branch 6a. first-lines and looking-at-pictures the graph
+// leaves unordered, both of tier 1: first-lines first, by ID; then looking-at-pictures, of tier 1,
+// before shading, of tier 3; of the three lessons after shading, by ID. choosing-a-colour, with a
+// verdict, comes by first-lines, not by branch 6, and once handed out goes into the queue, but
+// branch 6a comes before branch 7. A child gets no views-of-a-day.
+func TestLessonsDrawing(t *testing.T) {
 	for _, adult := range []bool{true, false} {
-		m := essays(t, adult)
+		m := drawing(t, adult)
 		w := newMany(t, m)
-		order := []string{"first-sentences", "reading-model-essays", "paragraphs", "endings", "improving-an-essay"}
+		order := []string{"first-lines", "looking-at-pictures", "shading", "perspective", "portraits"}
 		if adult {
-			order = append(order, "writing-about-a-day")
+			order = append(order, "views-of-a-day")
 		}
 		for k, name := range order {
-			w.wantChoice(lessonChoice(lid(englishEssays, name), ReasonAuthorOrder))
+			w.wantChoice(lessonChoice(lid(drawingModule, name), ReasonAuthorOrder))
 			if t.Failed() {
 				t.Fatalf("adult %v: at lesson %d", adult, k)
 			}
 			permuted(t, w)
-			w.passRun(m.Lessons[slices.IndexFunc(m.Lessons, func(l Lesson) bool { return l.ID == lid(englishEssays, name) })], int64(100*(k+1)))
+			w.passRun(m.Lessons[slices.IndexFunc(m.Lessons, func(l Lesson) bool { return l.ID == lid(drawingModule, name) })], int64(100*(k+1)))
 		}
-		w.wantChoice(taskChoice(tid(englishEssays, "best-first-sentence-1"), ReasonQueue))
+		w.wantChoice(taskChoice(tid(drawingModule, "colour-match-1"), ReasonQueue))
 	}
 }
 
@@ -312,20 +302,19 @@ func TestLessonPassed(t *testing.T) {
 	w.wantChoice(lessonChoice(l.ID, ReasonNewSkill))
 }
 
-// authorWorld is a module where lesson m teaches r, with a rubric, and lesson l teaches v, with a
-// verdict, and w, with a rubric, that needs r: l comes after m.
+// authorWorld is a module where lesson m teaches r, with none, and lesson l teaches v, with a
+// verdict, and w, with none, that needs r: l comes after m.
 func authorWorld(t *testing.T) (*many, Module) {
 	t.Helper()
 	module := "example/author"
 	band := learnermodel.BandRef{Place: 1, ID: "b"}
 	r, v, wr := sid(module, "r"), sid(module, "v"), sid(module, "w")
 	mod := exampleModule(t, module, []learnermodel.Band{{Place: 1, ID: "b"}}, []learnermodel.Skill{
-		{ID: r, Assessability: learnermodel.AssessabilityRubric, Tier: 1},
+		{ID: r, Assessability: learnermodel.AssessabilityNone, Tier: 1},
 		{ID: v, Assessability: learnermodel.AssessabilityVerdict, Tier: 1},
-		{ID: wr, Assessability: learnermodel.AssessabilityRubric, Prerequisites: []string{r}, Tier: 2},
-	}, []learnermodel.Task{exampleTask(module, "r-1", band, 1, r), exampleTask(module, "v-1", band, 1, v), exampleTask(module, "w-1", band, 1, wr)})
-	mod.Lessons = []Lesson{lessonOf(mod, "m", "r-", r), lessonOf(mod, "l", "v-", v, wr)}
-	mod.Lessons[1].Tasks = append(mod.Lessons[1].Tasks, lessonOf(mod, "", "w-", "").Tasks...)
+		{ID: wr, Assessability: learnermodel.AssessabilityNone, Prerequisites: []string{r}, Tier: 2},
+	}, []learnermodel.Task{exampleTask(module, "v-1", band, 1, v)})
+	mod.Lessons = []Lesson{lessonOf(mod, "m", "", r), lessonOf(mod, "l", "v-", v, wr)}
 	return newMany(t, mod), mod
 }
 
@@ -336,7 +325,7 @@ func TestAwaitsLesson(t *testing.T) {
 	w, mod := authorWorld(t)
 	w.wantChoice(lessonChoice(lid(mod.Graph.Module, "m"), ReasonAuthorOrder))
 	w.in.Runs = []Run{{Lesson: lid(mod.Graph.Module, "m"), Skills: []string{sid(mod.Graph.Module, "r")}}}
-	w.in.Last, w.in.HasLast = Last{Task: tid(mod.Graph.Module, "r-1"), Left: true, InLesson: true, Lesson: lid(mod.Graph.Module, "m")}, true
+	w.in.Last, w.in.HasLast = Last{Task: tid(mod.Graph.Module, "v-1"), Left: true, InLesson: true, Lesson: lid(mod.Graph.Module, "m")}, true
 	w.wantChoice(Choice{Kind: ChoiceNothing}) // v within reach would be branch 8's
 	w.probabilities([]px{{"v-1", 0.5}})
 	w.wantChoice(Choice{Kind: ChoiceNothing}) // and out of reach, branch 9's
@@ -346,57 +335,28 @@ func TestAwaitsLesson(t *testing.T) {
 	w.wantChoice(lessonChoice(lid(mod.Graph.Module, "l"), ReasonAuthorOrder))
 }
 
-// A task with a rubric outside the lessons comes in branch 6a as a lesson of its skills with a
-// rubric would: after the lessons of the author's order of its own skills and of those it would
-// come after are passed, after the lessons, in the order of its skills in the graph, then by ID,
-// while no attempt of it is closed by "Done".
-func TestRubricTasksOutsideLessons(t *testing.T) {
-	module := "example/rubric"
-	band := learnermodel.BandRef{Place: 1, ID: "b"}
-	r1, r2 := sid(module, "r1"), sid(module, "r2")
-	mod := exampleModule(t, module, []learnermodel.Band{{Place: 1, ID: "b"}}, []learnermodel.Skill{
-		{ID: r1, Assessability: learnermodel.AssessabilityRubric, Tier: 1},
-		{ID: r2, Assessability: learnermodel.AssessabilityRubric, Prerequisites: []string{r1}, Tier: 2},
-	}, []learnermodel.Task{exampleTask(module, "a-r2", band, 1, r2), exampleTask(module, "z-r1", band, 1, r1), exampleTask(module, "r1-in", band, 1, r1)})
-	mod.Lessons = []Lesson{lessonOf(mod, "r1", "r1-in", r1)}
-	w := newMany(t, mod)
-	w.wantChoice(lessonChoice(lid(module, "r1"), ReasonAuthorOrder))
-	w.in.Runs = []Run{{Lesson: lid(module, "r1"), Skills: []string{r1}}}
-	w.in.Last, w.in.HasLast = Last{Task: tid(module, "r1-in"), Left: true, InLesson: true, Lesson: lid(module, "r1")}, true
-	w.wantChoice(Choice{Kind: ChoiceNothing}) // both tasks wait for the lesson of r1
-
-	w.passRun(mod.Lessons[0], 100)
-	w.wantChoice(taskChoice(tid(module, "z-r1"), ReasonAuthorOrder)) // r1 before r2 in the graph, though a-r2 is less by ID
-	permuted(t, w)
-	w.in.RubricDone = []RubricDone{{Task: tid(module, "z-r1"), At: 200}}
-	w.wantChoice(taskChoice(tid(module, "a-r2"), ReasonAuthorOrder))
-	w.in.RubricDone = append(w.in.RubricDone, RubricDone{Task: tid(module, "a-r2"), At: 300})
-	w.wantChoice(Choice{Kind: ChoiceNothing})
-}
-
-// A prerequisite with a rubric or none is counted by a lesson that teaches it passed — on a
-// package before too —, or by a task where it is primary closed by "Done", which is read by its
-// description in a pool or a lesson; one with nothing to teach it holds nothing, nor does a
-// prerequisite with a verdict with neither a lesson nor a task the rule could give it.
+// A prerequisite with none is counted by a lesson that teaches it passed — on a package before
+// too —; one with nothing to teach it holds nothing, nor does a prerequisite with a verdict with
+// neither a lesson nor a task the rule could give it.
 func TestPrerequisiteCounted(t *testing.T) {
 	module := "example/counted"
 	band := learnermodel.BandRef{Place: 1, ID: "b"}
-	essay, reading, after, tail, a, b, c := sid(module, "essay"), sid(module, "reading"), sid(module, "after"), sid(module, "tail"),
+	sketch, reading, after, tail, a, b, c := sid(module, "sketch"), sid(module, "reading"), sid(module, "after"), sid(module, "tail"),
 		sid(module, "a"), sid(module, "b"), sid(module, "c")
 	build := func() Module {
 		m := exampleModule(t, module, []learnermodel.Band{{Place: 1, ID: "b"}}, []learnermodel.Skill{
-			{ID: essay, Assessability: learnermodel.AssessabilityRubric, Tier: 1},
+			{ID: sketch, Assessability: learnermodel.AssessabilityNone, Tier: 1},
 			{ID: reading, Assessability: learnermodel.AssessabilityNone, Tier: 1},
 			{ID: a, Assessability: learnermodel.AssessabilityVerdict, Tier: 1},
 			{ID: c, Assessability: learnermodel.AssessabilityVerdict, Prerequisites: []string{reading}, Tier: 2},
-			{ID: after, Assessability: learnermodel.AssessabilityVerdict, Prerequisites: []string{essay}, Tier: 2},
+			{ID: after, Assessability: learnermodel.AssessabilityVerdict, Prerequisites: []string{sketch}, Tier: 2},
 			{ID: tail, Assessability: learnermodel.AssessabilityVerdict, Prerequisites: []string{reading}, Tier: 2},
 			{ID: b, Assessability: learnermodel.AssessabilityVerdict, Prerequisites: []string{a}, Tier: 2},
 		}, []learnermodel.Task{
-			exampleTask(module, "essay-1", band, 1, essay), exampleTask(module, "after-1", band, 1, after),
+			exampleTask(module, "after-1", band, 1, after),
 			exampleTask(module, "a-1", band, 1, a), exampleTask(module, "ac", band, 1, a, c), exampleTask(module, "b-1", band, 1, b),
 		})
-		m.Lessons = []Lesson{lessonOf(m, "essay", "essay-", essay), lessonOf(m, "reading", "", reading)}
+		m.Lessons = []Lesson{lessonOf(m, "sketch", "", sketch), lessonOf(m, "reading", "", reading)}
 		return m
 	}
 	m := build()
@@ -406,31 +366,15 @@ func TestPrerequisiteCounted(t *testing.T) {
 			t.Errorf("%s is open, want it held", id)
 		}
 	}
-	w.in.Runs = []Run{{Lesson: lid(module, "essay-before"), Skills: []string{essay}, End: RunPassed, EndedAt: 10}}
+	w.in.Runs = []Run{{Lesson: lid(module, "sketch-before"), Skills: []string{sketch}, End: RunPassed, EndedAt: 10}}
 	if !w.open(after) {
-		t.Errorf("%s is held after a lesson on %s passed on a package before, want it open", after, essay)
-	}
-	w.in.Runs = nil
-	w.in.RubricDone = []RubricDone{{Task: tid(module, "unknown"), At: 10}}
-	if w.open(after) {
-		t.Errorf("%s is open by a task closed by Done that no pool or lesson describes, want it held", after)
-	}
-	w.in.RubricDone = []RubricDone{{Task: tid(module, "essay-1"), At: 10}}
-	if !w.open(after) {
-		t.Errorf("%s is held after a task on %s closed by Done, want it open", after, essay)
-	}
-	w.in.Modules[0].Pool = slices.DeleteFunc(slices.Clone(w.in.Modules[0].Pool), func(c Candidate) bool { return c.Task.ID == tid(module, "essay-1") })
-	w.p[0] = w.p[0][:len(w.in.Modules[0].Pool)]
-	if !w.open(after) {
-		t.Errorf("%s is held after a task on %s closed by Done, described by its lesson, want it open", after, essay)
+		t.Errorf("%s is held after a lesson on %s passed on a package before, want it open", after, sketch)
 	}
 
 	// Nothing to teach: no lesson and no task on the prerequisite.
 	m = build()
 	m.Lessons = nil
-	m.Pool = slices.DeleteFunc(m.Pool, func(c Candidate) bool {
-		return c.Task.ID == tid(module, "essay-1") || c.Task.ID == tid(module, "a-1")
-	})
+	m.Pool = slices.DeleteFunc(m.Pool, func(c Candidate) bool { return c.Task.ID == tid(module, "a-1") })
 	w = newMany(t, m)
 	for _, id := range []string{after, c, tail} {
 		if !w.open(id) {
@@ -447,25 +391,23 @@ func TestPrerequisiteCounted(t *testing.T) {
 	}
 }
 
-// mapAuthorWorld is a module where r, with a rubric, has lessons a and b and a task in a lesson
-// and one outside them, and r2, with a rubric, needs r and has lesson c.
+// mapAuthorWorld is a module where r, with none, has lessons a and b, and r2, with none, needs r
+// and has lesson c.
 func mapAuthorWorld(t *testing.T) (*many, Module) {
 	t.Helper()
 	module := "example/map-author"
-	band := learnermodel.BandRef{Place: 1, ID: "b"}
 	r, r2 := sid(module, "r"), sid(module, "r2")
 	mod := exampleModule(t, module, []learnermodel.Band{{Place: 1, ID: "b"}}, []learnermodel.Skill{
-		{ID: r, Assessability: learnermodel.AssessabilityRubric, Tier: 1},
-		{ID: r2, Assessability: learnermodel.AssessabilityRubric, Prerequisites: []string{r}, Tier: 2},
-	}, []learnermodel.Task{exampleTask(module, "r-in", band, 1, r), exampleTask(module, "r-out", band, 1, r)})
-	mod.Lessons = []Lesson{lessonOf(mod, "a", "r-in", r), lessonOf(mod, "b", "", r), lessonOf(mod, "c", "", r2)}
+		{ID: r, Assessability: learnermodel.AssessabilityNone, Tier: 1},
+		{ID: r2, Assessability: learnermodel.AssessabilityNone, Prerequisites: []string{r}, Tier: 2},
+	}, nil)
+	mod.Lessons = []Lesson{lessonOf(mod, "a", "", r), lessonOf(mod, "b", "", r), lessonOf(mod, "c", "", r2)}
 	return newMany(t, mod), mod
 }
 
-// The skill chosen on the map with a rubric or none: a lesson not passed that teaches it — not
-// waiting for those before it —, then a task with a rubric on it outside the lessons with no
-// "Done", then the lesson whose latest run "passed" ended longest ago, then the task whose latest
-// "Done" closed longest ago, one never done first.
+// The skill chosen on the map with none: a lesson not passed that teaches it — not waiting for
+// those before it —, then the lesson whose latest run "passed" ended longest ago; with no lesson,
+// nothing.
 func TestMapAuthor(t *testing.T) {
 	w, mod := mapAuthorWorld(t)
 	module := mod.Graph.Module
@@ -476,8 +418,6 @@ func TestMapAuthor(t *testing.T) {
 	w.passRun(mod.Lessons[0], 200)
 	w.wantChoice(lessonChoice(lid(module, "b"), ReasonSkillChosen))
 	w.passRun(mod.Lessons[1], 100)
-	w.wantChoice(taskChoice(tid(module, "r-out"), ReasonSkillChosen))
-	w.in.RubricDone = []RubricDone{{Task: tid(module, "r-out"), At: 250}}
 	w.wantChoice(lessonChoice(lid(module, "b"), ReasonSkillChosen)) // passed longest ago
 	permuted(t, w)
 	w.in.Runs = append(w.in.Runs, Run{Lesson: lid(module, "b"), Skills: []string{sid(module, "r")}})
@@ -485,12 +425,6 @@ func TestMapAuthor(t *testing.T) {
 
 	w.in.Runs = nil
 	w.in.Modules[0].Lessons = nil
-	w.wantChoice(taskChoice(tid(module, "r-in"), ReasonSkillChosen)) // never done
-	w.in.RubricDone = append(w.in.RubricDone, RubricDone{Task: tid(module, "r-in"), At: 300})
-	w.wantChoice(taskChoice(tid(module, "r-out"), ReasonSkillChosen))
-	w.in.RubricDone = append(w.in.RubricDone, RubricDone{Task: tid(module, "r-out"), At: 400}) // its latest "Done" counts
-	w.wantChoice(taskChoice(tid(module, "r-in"), ReasonSkillChosen))
-	w.in.Modules[0].Pool, w.p[0] = nil, nil
 	w.wantChoice(Choice{Kind: ChoiceNothing})
 }
 
@@ -522,7 +456,7 @@ func TestMapLessonAgain(t *testing.T) {
 	v, r := sid(module, "v"), sid(module, "r")
 	m := exampleModule(t, module, []learnermodel.Band{{Place: 1, ID: "b"}}, []learnermodel.Skill{
 		{ID: v, Assessability: learnermodel.AssessabilityVerdict, Tier: 1},
-		{ID: r, Assessability: learnermodel.AssessabilityRubric, Tier: 1},
+		{ID: r, Assessability: learnermodel.AssessabilityNone, Tier: 1},
 	}, []learnermodel.Task{exampleTask(module, "r-1", band, 1, r)})
 	plain, mixed := lessonOf(m, "plain", "", v), lessonOf(m, "mixed", "", v, r)
 	m.Lessons = []Lesson{mixed, plain}
@@ -561,7 +495,7 @@ func TestMapLessonAgainPause(t *testing.T) {
 	v, r := sid(module, "v"), sid(module, "r")
 	m := exampleModule(t, module, []learnermodel.Band{{Place: 1, ID: "b"}}, []learnermodel.Skill{
 		{ID: v, Assessability: learnermodel.AssessabilityVerdict, Tier: 1},
-		{ID: r, Assessability: learnermodel.AssessabilityRubric, Tier: 1},
+		{ID: r, Assessability: learnermodel.AssessabilityNone, Tier: 1},
 	}, []learnermodel.Task{exampleTask(module, "v-1", band, 1, v)})
 	mixed := lessonOf(m, "mixed", "", v, r)
 	m.Lessons = []Lesson{mixed}
@@ -641,7 +575,6 @@ func permuted(t *testing.T, w *many) {
 		for i := range in.Runs {
 			in.Runs[i].Skills = shuffled(rng, in.Runs[i].Skills)
 		}
-		in.RubricDone = shuffled(rng, in.RubricDone)
 		in.Summary.Skills = shuffled(rng, in.Summary.Skills)
 		in.Summary.Tasks = shuffled(rng, in.Summary.Tasks)
 		if got := ready(in, ps).choose(); got != want {
@@ -650,20 +583,8 @@ func permuted(t *testing.T, w *many) {
 	}
 }
 
-// On the map, a task with a rubric whose solution went to the device less than 24 hours ago waits
-// for the second pass, as a candidate does; a task never closed by "Done" comes before one that was.
-func TestMapAuthorPause(t *testing.T) {
-	w, mod := mapAuthorWorld(t)
-	module := mod.Graph.Module
-	w.in.Modules[0].Lessons = nil
-	w.in.MapSkill = sid(module, "r")
-	w.in.RubricDone = []RubricDone{{Task: tid(module, "r-out"), At: 10}}
-	w.solutions(TaskSolution{tid(module, "r-in"), exampleTime - 10})
-	if c, ok := ready(w.in, w.p).pass(false); !ok || c != taskChoice(tid(module, "r-out"), ReasonSkillChosen) {
-		t.Errorf("first pass: %+v, %v; want r-out, r-in on pause", c, ok)
-	}
-	w.in.Modules[0].Pool, w.p[0] = w.in.Modules[0].Pool[:1], w.p[0][:1]
-	w.wantChoice(taskChoice(tid(module, "r-in"), ReasonSkillChosen))
+// falseFirst orders false before true.
+func TestFalseFirst(t *testing.T) {
 	for _, tc := range []struct {
 		a, b bool
 		want int
@@ -714,7 +635,7 @@ func TestLessonOnSkillAwaits(t *testing.T) {
 	m := exampleModule(t, module, []learnermodel.Band{{Place: 1, ID: "b"}}, []learnermodel.Skill{
 		{ID: x, Assessability: learnermodel.AssessabilityVerdict, Tier: 1},
 		{ID: y, Assessability: learnermodel.AssessabilityVerdict, Tier: 1},
-		{ID: r, Assessability: learnermodel.AssessabilityRubric, Tier: 1},
+		{ID: r, Assessability: learnermodel.AssessabilityNone, Tier: 1},
 	}, []learnermodel.Task{exampleTask(module, "x-1", band, 1, x), exampleTask(module, "y-1", band, 1, y)})
 	m.Lessons = []Lesson{{ID: lid(module, "xy"), Skills: []string{x, y}}, {ID: lid(module, "yr"), Skills: []string{y, r}}}
 	w := newMany(t, m)
@@ -728,9 +649,9 @@ func TestLessonOnSkillAwaits(t *testing.T) {
 	w.wantChoice(lessonChoice(lid(module, "xy"), ReasonNewSkill))
 }
 
-// A task that has a skill without assessment primary is no task with a rubric on it: the map does
-// not give it, and it teaches that skill nothing. A lesson passed teaches nothing more either.
-func TestNothingToTeachRubricAndPassed(t *testing.T) {
+// A task that has a skill without assessment primary teaches it nothing, and the map does not give
+// it. A lesson passed teaches nothing more either.
+func TestNothingToTeachNoneAndPassed(t *testing.T) {
 	module := "example/teach"
 	band := learnermodel.BandRef{Place: 1, ID: "b"}
 	reading, after, v, c, d := sid(module, "reading"), sid(module, "after"), sid(module, "v"), sid(module, "c"), sid(module, "d")
@@ -743,7 +664,7 @@ func TestNothingToTeachRubricAndPassed(t *testing.T) {
 	}, []learnermodel.Task{exampleTask(module, "rv", band, 1, reading, v), exampleTask(module, "vc", band, 1, v, c)})
 	w := newMany(t, m)
 	if !w.open(after) {
-		t.Errorf("%s is held by %s, whose one task has no rubric, want it open", after, reading)
+		t.Errorf("%s is held by %s, whose one task teaches it nothing, want it open", after, reading)
 	}
 	w.in.MapSkill = reading
 	w.wantChoice(Choice{Kind: ChoiceNothing})
@@ -759,78 +680,5 @@ func TestNothingToTeachRubricAndPassed(t *testing.T) {
 	w.in.Runs = []Run{{Lesson: lid(module, "v"), Skills: []string{v}, End: RunPassed, EndedAt: 10}}
 	if !w.open(d) {
 		t.Errorf("%s is held by %s, whose lesson is passed and whose one task has %s closed, want it open", d, v, d)
-	}
-}
-
-// A prerequisite with none and no lesson is taught by a task with a rubric where it is primary,
-// as that task's "Done" counts it: it holds until the "Done".
-func TestNothingToTeachNoneByRubricTask(t *testing.T) {
-	module := "example/teach-none"
-	band := learnermodel.BandRef{Place: 1, ID: "b"}
-	reading, essay, after := sid(module, "reading"), sid(module, "essay"), sid(module, "after")
-	m := exampleModule(t, module, []learnermodel.Band{{Place: 1, ID: "b"}}, []learnermodel.Skill{
-		{ID: reading, Assessability: learnermodel.AssessabilityNone, Tier: 1},
-		{ID: essay, Assessability: learnermodel.AssessabilityRubric, Tier: 1},
-		{ID: after, Assessability: learnermodel.AssessabilityVerdict, Prerequisites: []string{reading}, Tier: 2},
-	}, []learnermodel.Task{exampleTask(module, "essay-reading", band, 1, essay, reading), exampleTask(module, "after-1", band, 1, after)})
-	w := newMany(t, m)
-	if w.open(after) {
-		t.Errorf("%s is open, though a task with a rubric teaches %s, want it held", after, reading)
-	}
-	w.in.RubricDone = []RubricDone{{Task: tid(module, "essay-reading"), At: 10}}
-	if !w.open(after) {
-		t.Errorf("%s is held after the task with a rubric on %s closed by Done, want it open", after, reading)
-	}
-
-	// A task with no rubric teaches the skill with none nothing, and the prerequisite holds nothing.
-	w.in.RubricDone = nil
-	w.in.Modules[0].Graph = exampleModule(t, module, []learnermodel.Band{{Place: 1, ID: "b"}}, []learnermodel.Skill{
-		{ID: reading, Assessability: learnermodel.AssessabilityNone, Tier: 1},
-		{ID: essay, Assessability: learnermodel.AssessabilityVerdict, Tier: 1},
-		{ID: after, Assessability: learnermodel.AssessabilityVerdict, Prerequisites: []string{reading}, Tier: 2},
-	}, []learnermodel.Task{exampleTask(module, "essay-reading", band, 1, essay, reading), exampleTask(module, "after-1", band, 1, after)}).Graph
-	if !w.open(after) {
-		t.Errorf("%s is held by %s, whose one task has no rubric, want it open", after, reading)
-	}
-}
-
-// A task with a rubric teaches a prerequisite with a rubric or none only when branch 6a could give
-// it: one where a skill with a verdict after the prerequisite is primary too teaches nothing, or
-// both would wait on each other and the rule give nothing; nor does one in a lesson of its module,
-// which comes with its lesson.
-func TestNothingToTeachRubricTaskGiven(t *testing.T) {
-	module := "example/teach-given"
-	band := learnermodel.BandRef{Place: 1, ID: "b"}
-	reading, essay, after, later := sid(module, "reading"), sid(module, "essay"), sid(module, "after"), sid(module, "later")
-	build := func(tasks ...learnermodel.Task) Module {
-		return exampleModule(t, module, []learnermodel.Band{{Place: 1, ID: "b"}}, []learnermodel.Skill{
-			{ID: reading, Assessability: learnermodel.AssessabilityNone, Tier: 1},
-			{ID: essay, Assessability: learnermodel.AssessabilityRubric, Tier: 1},
-			{ID: after, Assessability: learnermodel.AssessabilityVerdict, Prerequisites: []string{reading}, Tier: 2},
-			{ID: later, Assessability: learnermodel.AssessabilityVerdict, Prerequisites: []string{essay}, Tier: 2},
-		}, tasks)
-	}
-
-	// One task on reading, essay and after: it teaches neither prerequisite, and it is given.
-	w := newMany(t, build(exampleTask(module, "all", band, 1, essay, reading, after), exampleTask(module, "later-1", band, 1, later)))
-	for _, id := range []string{after, later} {
-		if !w.open(id) {
-			t.Errorf("%s is held by a prerequisite whose one task needs it open, want it open", id)
-		}
-	}
-	if got := ready(w.in, w.p).choose(); got.Kind == ChoiceNothing {
-		t.Errorf("chose nothing, want the task or one on %s", later)
-	}
-
-	// A task on essay and reading in a lesson of essay that is passed teaches reading nothing.
-	m := build(exampleTask(module, "essay-reading", band, 1, essay, reading), exampleTask(module, "after-1", band, 1, after))
-	m.Lessons = []Lesson{lessonOf(m, "essay", "essay-", essay)}
-	w = newMany(t, m)
-	if w.open(after) {
-		t.Errorf("%s is open while the lesson with the task on %s is not passed, want it held", after, reading)
-	}
-	w.passRun(m.Lessons[0], 10)
-	if !w.open(after) {
-		t.Errorf("%s is held by %s, whose one task is in a lesson passed, want it open", after, reading)
 	}
 }

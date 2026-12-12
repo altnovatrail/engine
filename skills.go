@@ -145,10 +145,15 @@ func (pr prepared) tasksOn(i int, skill string) []int {
 // is, but the task of the last closed attempt is not — on the map it is, after all the others. The
 // task of the last closed attempt whose solution went to the device is on pause however long ago
 // that was, so that a learner who has seen its solution does not get it again as the next task
-// while another is left.
+// while another is left. So is the task of the last closed attempt whose answers were used up, a
+// template too: given again at once, its options could be tapped in turn till one is right.
 func (pr prepared) pause(t *learnermodel.Task, second, onMap bool) (candidate, bool) {
 	in := pr.in
 	cd := candidate{id: t.ID, band: t.Band.Place}
+	if in.HasLast && in.Last.UsedUp && in.Last.Task == cd.id {
+		cd.last = true
+		return cd, second && onMap
+	}
 	if !t.Template {
 		if sent, ok := lookup(pr.solutions, func(t TaskSolution) string { return t.Task }, t.ID); ok {
 			cd.seen, cd.seenAt = true, sent.SolutionSentAt

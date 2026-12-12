@@ -160,13 +160,13 @@ func TestGoalWithinReach(t *testing.T) {
 	// times-tables, with no task, has nothing to teach it, and holds no skill after it.
 	w2.wantList(goGaps, goDiv, goFrac)
 
-	e := essays(t, true)
-	e.Areas = areas(e, "language", nil)
-	w3 := newMany(t, e)
-	w3.goal("language")
-	choosing := sid(englishEssays, "choosing-a-first-sentence")
-	// choosing-a-first-sentence comes by the lesson first-sentences; the skills with a rubric or none
-	// are the author's order's, and no list's.
+	d := drawing(t, true)
+	d.Areas = areas(d, "creativity", nil)
+	w3 := newMany(t, d)
+	w3.goal("creativity")
+	choosing := sid(drawingModule, "choosing-a-colour")
+	// choosing-a-colour comes by the lesson first-lines; the skills with none are the author's
+	// order's, and no list's.
 	w3.wantList()
 	w3.issue(choosing, exampleTime-100)
 	w3.wantList(choosing)
@@ -384,10 +384,10 @@ func TestAreaLeftWithNothingToGiveNow(t *testing.T) {
 	w2.wantPreview()
 	w2.wantLeft(true)
 
-	e := essays(t, true)
-	e.Areas = areas(e, "language", nil)
-	w3 := newMany(t, e)
-	w3.goal("language")
+	d := drawing(t, true)
+	d.Areas = areas(d, "creativity", nil)
+	w3 := newMany(t, d)
+	w3.goal("creativity")
 	w3.wantPreview()
 	w3.wantLeft(true)
 }

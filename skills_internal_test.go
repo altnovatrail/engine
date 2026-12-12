@@ -381,20 +381,20 @@ func TestGrade3Mastered(t *testing.T) {
 }
 
 // A skill with evidence of its own is open whatever came of its prerequisites; a prerequisite
-// with a rubric holds it while it has a lesson not passed, and an anchor skill with no reading,
+// with none holds it while it has a lesson not passed, and an anchor skill with no reading,
 // which Choose refuses, holds it too.
 func TestOpen(t *testing.T) {
 	module := "example/open"
 	band := learnermodel.BandRef{Place: 1, ID: "b"}
-	a, b, essay := sid(module, "a"), sid(module, "b"), sid(module, "essay")
+	a, b, sketch := sid(module, "a"), sid(module, "b"), sid(module, "sketch")
 	m := exampleModule(t, module, []learnermodel.Band{{Place: 1, ID: "b"}}, []learnermodel.Skill{
 		{ID: a, Assessability: learnermodel.AssessabilityVerdict, Tier: 1},
-		{ID: essay, Assessability: learnermodel.AssessabilityRubric, Tier: 1},
+		{ID: sketch, Assessability: learnermodel.AssessabilityNone, Tier: 1},
 		{ID: b, Assessability: learnermodel.AssessabilityVerdict, Prerequisites: []string{a}, Tier: 2},
-		{ID: sid(module, "c"), Assessability: learnermodel.AssessabilityVerdict, Prerequisites: []string{essay}, Tier: 2},
+		{ID: sid(module, "c"), Assessability: learnermodel.AssessabilityVerdict, Prerequisites: []string{sketch}, Tier: 2},
 		{ID: sid(module, "d"), Assessability: learnermodel.AssessabilityVerdict, Prerequisites: []string{"core.counting"}, Tier: 1},
 	}, []learnermodel.Task{exampleTask(module, "a-1", band, 1, a), exampleTask(module, "b-1", band, 1, b)})
-	m.Lessons = []Lesson{{ID: module + "/lesson/essay", Skills: []string{essay}}}
+	m.Lessons = []Lesson{{ID: module + "/lesson/sketch", Skills: []string{sketch}}}
 	w := newWorld(t, m)
 	if v := w.view(b, false); v.open {
 		t.Fatalf("b is open with a not mastered, want it closed")
@@ -403,15 +403,15 @@ func TestOpen(t *testing.T) {
 	if v := w.view(b, false); !v.open {
 		t.Errorf("b with evidence of its own is closed, want it open")
 	}
-	// Mastered by the model: a rubric skill never is, but a reading that says so counts nothing.
-	w.skill(learnermodel.SkillReadout{Skill: essay, Mastered: true, Review: notDue})
+	// Mastered by the model: a skill with none never is, but a reading that says so counts nothing.
+	w.skill(learnermodel.SkillReadout{Skill: sketch, Mastered: true, Review: notDue})
 	for _, id := range []string{sid(module, "c"), sid(module, "d")} {
 		if v := w.view(id, false); v.open {
 			t.Errorf("%s is open, want it held", id)
 		}
 	}
-	if slices.Contains(ids(w.views(false)), essay) {
-		t.Errorf("the skills with a verdict include %s, a skill with a rubric", essay)
+	if slices.Contains(ids(w.views(false)), sketch) {
+		t.Errorf("the skills with a verdict include %s, a skill with none", sketch)
 	}
 }
 
@@ -634,6 +634,29 @@ func TestPausedSince(t *testing.T) {
 		if got := pausedSince(tc.now, tc.sent); got != tc.paused {
 			t.Errorf("pausedSince(%d, %d) = %v, want %v", tc.now, tc.sent, got, tc.paused)
 		}
+	}
+}
+
+// The task of the last closed attempt whose answers were used up is no candidate for the next
+// choice, a template too, in either pass: given at once, its options could be tapped in turn. The
+// last attempt of another task, or one not used up, leaves it a candidate.
+func TestLastUsedUpNotNext(t *testing.T) {
+	w := newWorld(t, grade3(t))
+	tt := sid(grade3Math, "times-tables")
+	w.probabilities([]px{{"times-tables-d1", 0.9}, {"times-tables-d3", 0.78}, {"times-tables-d5", 0.6}})
+	w.in.Last, w.in.HasLast = Last{Task: grade3Math + "/task/times-tables-d3", UsedUp: true}, true
+	for _, second := range []bool{false, true} {
+		if got := candidateIDs(w.view(tt, second).candidates); !slices.Equal(got, []string{"times-tables-d1", "times-tables-d5"}) {
+			t.Errorf("second pass %v: candidates %v, want [times-tables-d1 times-tables-d5]", second, got)
+		}
+	}
+	w.in.Last.UsedUp = false
+	if got := candidateIDs(w.view(tt, false).candidates); !slices.Equal(got, []string{"times-tables-d3", "times-tables-d1", "times-tables-d5"}) {
+		t.Errorf("a last attempt not used up: candidates %v, want [times-tables-d3 times-tables-d1 times-tables-d5]", got)
+	}
+	w.in.Last = Last{Task: grade3Math + "/task/times-tables-d1", UsedUp: true}
+	if got := candidateIDs(w.view(tt, false).candidates); !slices.Equal(got, []string{"times-tables-d3", "times-tables-d5"}) {
+		t.Errorf("another task used up: candidates %v, want [times-tables-d3 times-tables-d5]", got)
 	}
 }
 

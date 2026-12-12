@@ -6,5 +6,5 @@ numbers-past-the-first-tier goal=numbers preview=grade-3-math/skill/division-wit
 numbers-on-pause goal=numbers preview=grade-3-math/skill/times-tables
 nothing-the-area-mastered goal=numbers preview=none
 nothing-within-reach goal=logic preview=none
-nothing-by-the-author-order goal=language preview=none
+nothing-by-the-author-order goal=creativity preview=none
 nothing-the-area-not-connected goal=space preview=none

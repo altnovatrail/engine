@@ -170,7 +170,7 @@ func (pr prepared) turn(i int, skills []skillView, second bool) (Choice, bool) {
 	}
 
 	// Branch 6a: the author's order.
-	if c, ok := pr.authorOrder(i, second); ok {
+	if c, ok := pr.authorOrder(i); ok {
 		return c, true
 	}
 
@@ -284,7 +284,7 @@ func byIssue(a, b skillView) int {
 // onMap is branch 2, the skill chosen on the map, with the code REASON_CODE_SKILL_CHOSEN, whatever
 // its state — closed, on pause, in the trial series. A skill with a verdict gets the lesson on it
 // when there is one, else a task on it among all its tasks, and with neither, another lesson that
-// teaches it, by mapLessonAgain; one with a rubric or none goes by mapAuthor. A skill outside the
+// teaches it, by mapLessonAgain; one without a verdict goes by mapAuthor. A skill outside the
 // modules of the engine gives nothing.
 func (pr prepared) onMap(second bool) (Choice, bool) {
 	skill := pr.in.MapSkill
@@ -294,7 +294,7 @@ func (pr prepared) onMap(second bool) (Choice, bool) {
 			continue
 		}
 		if m.Graph.Skills[j].Assessability != learnermodel.AssessabilityVerdict {
-			return pr.mapAuthor(i, skill, second)
+			return pr.mapAuthor(i, skill)
 		}
 		read, _ := lookup(sortedBy(moduleReadout(pr.in, m.Graph.Module).Skills, func(r learnermodel.SkillReadout) string { return r.Skill }),
 			func(r learnermodel.SkillReadout) string { return r.Skill }, skill)
