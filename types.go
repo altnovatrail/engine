@@ -12,7 +12,9 @@ import learnermodel "github.com/altnovatrail/learner-model"
 type Input struct {
 	Time int64 // the time of the choice
 	// The learner model's reading at Time, by learnermodel.Read: the modules of the engine and
-	// the modules of the evidence log.
+	// the modules of the evidence log. A skill whose every task the learner has solved, and which the
+	// model has not mastered, api marks mastered in it, with the highest band of its tasks and the
+	// review date math.MaxInt64, which never comes: the probe leaves it.
 	Readout learnermodel.Readout
 	Modules []Module // the modules of the engine: connected, and suited to the learner
 	// The full ID of the skill the learner chose on the skill map; empty in "My subjects".

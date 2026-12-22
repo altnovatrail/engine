@@ -23,6 +23,11 @@ const (
 	frequentTrap  int64 = 2      // a trap that this many pieces of evidence of a skill found is frequent
 )
 
+// neverDue is the review date of a skill mastered by its tasks alone, as api marks it in the
+// reading: a moment that never comes. The learner model gives a skill it has mastered a date of its
+// own.
+const neverDue int64 = math.MaxInt64
+
 // skillView is a skill with a verdict of a module of the engine, as the rule reads it in one pass.
 type skillView struct {
 	id       string
@@ -57,6 +62,18 @@ type skillView struct {
 
 // paused is a skill open, with evidence, and out of reach.
 func (s skillView) paused() bool { return s.open && s.evidence && !s.reachable }
+
+// byTasksAlone is a skill mastered by its tasks alone: each of them is solved, and the learner model
+// has not mastered it, so its P may be anything.
+func (s skillView) byTasksAlone() bool {
+	return s.read.Mastered && !s.read.Review.Already && s.read.Review.At == neverDue
+}
+
+// toProbe is a skill on pause the probe may take: with candidates in the pass, and not mastered by
+// its tasks alone, whose every task is solved.
+func (s skillView) toProbe() bool {
+	return s.paused() && len(s.candidates) > 0 && !s.byTasksAlone()
+}
 
 // notYet is a skill open, without evidence, and out of reach: it comes when the learner grows.
 func (s skillView) notYet() bool { return s.open && !s.evidence && !s.reachable }
