@@ -175,6 +175,50 @@ func TestOlympiadProbe(t *testing.T) {
 	w.want("enum-34-d1-1", ReasonQueue)
 }
 
+// A skill mastered by its tasks alone, whose review date never comes, is no probe, though the model
+// holds it out of reach and it was handed out longest ago: the queue goes on, or the skill on pause
+// beside it is probed. One not mastered is probed, and so is one the model has mastered, whatever
+// its review date.
+func TestProbeMasteredByTasks(t *testing.T) {
+	byTasks := learnermodel.SkillReadout{Skill: enumSkill, EvidenceCount: 9, Mastered: true, MasteryBand: learnermodel.BandRef{Place: 3}, Review: notDue}
+	probeWorld := func(t *testing.T, enum learnermodel.SkillReadout) *world {
+		w := olympiadWorld(t)
+		w.probabilities([]px{{"enum-*", 0.3}, {"enum-12-d1-1", 0.66}, {"gaps-*", 0.8}, {"pigeon-*", 0.8}})
+		w.skill(enum)
+		w.issue(enumSkill, exampleTime-100)
+		w.issue(gapsSkill, exampleTime-50)
+		w.issue(pigeonSkill, exampleTime-10)
+		w.trial(true, false)
+		w.choices(11)
+		return w
+	}
+
+	w := probeWorld(t, byTasks)
+	if v := w.view(enumSkill, false); !v.paused() || v.due || v.toProbe() {
+		t.Errorf("mastered by its tasks, out of reach: %+v; want it on pause, not due and no probe", v)
+	}
+	w.want("gaps-12-d2-1", ReasonQueue)
+	w.probabilities([]px{{"gaps-*", 0.2}, {"gaps-12-d2-1", 0.66}})
+	w.skill(learnermodel.SkillReadout{Skill: gapsSkill, EvidenceCount: 9})
+	w.want("gaps-12-d2-1", ReasonProbe)
+
+	for _, tc := range []struct {
+		name string
+		with func(r *learnermodel.SkillReadout)
+	}{
+		{"not mastered", func(r *learnermodel.SkillReadout) { r.Mastered, r.Review = false, learnermodel.ReviewDate{} }},
+		{"mastered by the model, the date to come", func(r *learnermodel.SkillReadout) { r.Review = due(exampleTime + 1) }},
+		{"mastered by the model, the date come", func(r *learnermodel.SkillReadout) { r.Review = due(exampleTime) }},
+		{"mastered by the model, the date marked already", func(r *learnermodel.SkillReadout) { r.Review.Already = true }},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			r := byTasks
+			tc.with(&r)
+			probeWorld(t, r).want("enum-12-d1-1", ReasonProbe)
+		})
+	}
+}
+
 // "mastered" of combinatorics-enumeration opens pigeonhole-basic, a new skill; once its recommended
 // task moves above grades-3-4, the mastered skill comes back in rotation.
 func TestOlympiadMasteredSkills(t *testing.T) {

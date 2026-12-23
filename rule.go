@@ -234,9 +234,9 @@ func (pr prepared) onItsTurn(i int, skills []skillView) (Choice, bool) {
 	n := moduleChoices(in, module)
 
 	// Branch 4: past the trial series, on the turn of the probe, a skill on pause with candidates,
-	// the easiest of them.
+	// the easiest of them. A skill mastered by its tasks alone is no probe.
 	if mr.TrialOver && n > probeAfter && n%probeEvery == probeAfter {
-		if s, ok := longestAgo(skills, func(s skillView) bool { return s.paused() && len(s.candidates) > 0 }); ok {
+		if s, ok := longestAgo(skills, skillView.toProbe); ok {
 			return given(s, true, ReasonProbe)
 		}
 	}

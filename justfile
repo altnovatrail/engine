@@ -113,7 +113,7 @@ script job:
 
 # The tests on the builds where the bits are most at risk — GOAMD64 v3, v1 with
 # GODEBUG=cpu.all=off, 386, and js/wasm and wasip1 in the container's Node, wasip1 vetted too —,
-# by the script of the job target, one after another. CI runs each target as a job of that job's
+# by the script of the job target, which says how it runs them. CI runs each target as a job of that job's
 # matrix, and the script runs the ones TARGETS names: here TARGETS is the matrix's list, read from
 # the same go.yml, and on a host other than amd64 the TARGETS the job arm64 gives the script there.
 # Run the tests on the builds the same bits are held on, as "Go / targets" does.
